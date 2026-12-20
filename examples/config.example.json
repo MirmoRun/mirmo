@@ -1,0 +1,16 @@
+{
+  "defaultProvider": "claude",
+  "maxParallel": 2,
+  "testRetries": 2,
+  "telemetry": false,
+  "models": {
+    "ollama": "qwen2.5-coder:14b"
+  },
+  "trackers": {
+    "linear": { "apiKey": "lin_api_..." },
+    "jira": { "site": "your-team.atlassian.net", "email": "you@example.com", "token": "..." }
+  },
+  "gatePatterns": [
+    "\\bdocker\\s+system\\s+prune\\b"
+  ]
+}
