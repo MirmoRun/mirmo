@@ -1,0 +1,6 @@
+{
+  "name": "mirmo-site",
+  "private": true,
+  "scripts": { "deploy": "bash ../deploy.sh" },
+  "devDependencies": { "wrangler": "^4.176.0" }
+}
