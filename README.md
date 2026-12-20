@@ -1,5 +1,7 @@
 # MIRMO
 
+[![ci](https://github.com/MirmoRun/mirmo/actions/workflows/ci.yml/badge.svg)](https://github.com/MirmoRun/mirmo/actions/workflows/ci.yml) ![node](https://img.shields.io/badge/node-%3E%3D22.13-339933) ![deps](https://img.shields.io/badge/dependencies-0-blue) [![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
+
 [mirmo.run](https://mirmo.run) · [@usemirmo](https://x.com/usemirmo)
 
 Coding agents from ticket to reviewed pull request, on your own machine.
@@ -55,5 +57,7 @@ No account, no cloud, no telemetry. State, credentials (`~/.mirmo/config.json`, 
 - `site/` the mirmo.run website and its Cloudflare Worker
 
 Run the tests: `npm test`
+
+More: [architecture](docs/ARCHITECTURE.md) · [example config](examples/config.example.json) · [contributing](CONTRIBUTING.md) · [security](SECURITY.md) · [changelog](CHANGELOG.md)
 
 MIT

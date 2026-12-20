@@ -1,0 +1,13 @@
+# Changelog
+
+## 1.0.0
+
+First public release.
+
+- CLI `mirmo` with `init`, `doctor`, `run`, `tasks`, `show`, `resume`, `stop`, `gates`, `approve`, `deny`, `tickets`, `review`, `job`, `goal`, `connect`, `config`, `project`, `gate`, `clean`, `stats`.
+- Task loop: prepare, plan, code, test (with fix retries), commit, push, draft PR, second-agent review, report back to the ticket. Checkpoint after every stage, resume after a restart.
+- Providers: Claude Code, Codex CLI, Gemini CLI, Ollama (built-in tool loop).
+- Trackers: Linear (GraphQL), Jira Cloud (REST v3), GitHub issues (via `gh`).
+- Command gates for destructive actions, optional plan and push gates, deny with a note.
+- Scheduled jobs (cron syntax and `@hourly`, `@nightly`…) and objectives with observe, decide, act receipts.
+- Local board on 127.0.0.1 with live logs, approvals, tickets, jobs, objectives and chat.
