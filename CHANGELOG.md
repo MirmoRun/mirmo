@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- `mirmo remote on | off`: approve or deny gates from your phone through mirmo.run, for wallets holding $MIRMO. When the terminal cannot prompt, foreground runs wait for the phone instead of denying.
+- mirmo.run: roadmap votes signed with a wallet and weighted by $MIRMO held on Robinhood Chain; `/remote` page; `/api/holder/<address>`.
+
 ## 1.0.0
 
 First public release.

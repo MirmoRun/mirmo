@@ -40,6 +40,7 @@ Every stage writes a checkpoint to `~/.mirmo/runtime/state.db` (SQLite, WAL). St
 | `mirmo gates` / `approve <id>` / `deny <id> --note ".."` | what waits for you |
 | `mirmo tickets` | open tickets from the project tracker |
 | `mirmo review <pr> [--post]` | first-pass review of any PR |
+| `mirmo remote on` / `off` | approve or deny gates from your phone ($MIRMO holders) |
 | `mirmo claude -p ".."` (c, x, g, o) | one-shot question to any agent, read-only |
 | `mirmo job add "@nightly" "<prompt>"` | scheduled work, each run is a normal gated task |
 | `mirmo goal add "<title>" --every 6h` | objective with a worker: observe, decide, act, receipt |
@@ -47,8 +48,13 @@ Every stage writes a checkpoint to `~/.mirmo/runtime/state.db` (SQLite, WAL). St
 | `mirmo project set <key> <value>` | provider, model, review_provider, test_cmd, tracker, tracker_scope |
 | `mirmo doctor` | check everything |
 
+## $MIRMO
+- **Roadmap votes.** On the feedback board at [mirmo.run](https://mirmo.run), holders sign with their wallet and vote. Each vote weighs the $MIRMO the wallet holds on Robinhood Chain at vote time, one vote per wallet per item.
+- **Remote approvals.** `mirmo remote on` prints a private link. Open it on your phone, connect a wallet holding at least 0.01% of the supply, sign once, and every gate waiting on your machine (commands, plans, pushes) can be approved or denied with a note from there. Your terminal and board keep working as before. While remote is on, the text of waiting gates goes through the mirmo.run relay; turn it off with `mirmo remote off`.
+- **Build fund.** Creator fees from $MIRMO trading fund the people building MIRMO. The CLI needs no token and no wallet.
+
 ## Local only
-No account, no cloud, no telemetry. State, credentials (`~/.mirmo/config.json`, mode 600) and checkpoints stay on your machine. The board listens on 127.0.0.1 only and refuses foreign hosts.
+No account, no cloud, no telemetry. Remote approvals are the one opt-in exception (see above). State, credentials (`~/.mirmo/config.json`, mode 600) and checkpoints stay on your machine. The board listens on 127.0.0.1 only and refuses foreign hosts.
 
 ## Repository layout
 - `bin/`, `src/` the CLI, runner, gates, providers and trackers
