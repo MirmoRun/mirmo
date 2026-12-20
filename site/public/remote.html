@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MIRMO Remote</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0a0a0a;--line:#262624;--line2:#3a3a37;--bone:#e8e6e1;--ash:#9a9893;--dust:#5f5e5a;--gut:clamp(18px,4vw,40px);
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;--sans:'Inter Tight',ui-sans-serif,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--ink);color:var(--bone);font:400 16px/1.5 var(--sans);min-height:100vh}
+a{color:inherit}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px var(--gut);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font:500 18px var(--sans);letter-spacing:.06em}
+.brand img{width:30px}
+.tag{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dust)}
+main{max-width:760px;margin:0 auto;padding:44px var(--gut) 80px}
+h1{font:500 clamp(40px,8vw,72px)/.95 var(--sans);letter-spacing:-.045em;margin-bottom:16px}
+.lede{color:var(--ash);font-size:17px;max-width:52ch}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:28px 0 8px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+button{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;border:0;padding:13px 18px;background:var(--bone);color:var(--ink)}
+button.ghost{background:none;color:var(--bone);border:1px solid var(--line2)}
+button:disabled{opacity:.4;cursor:default}
+.who{font:13px var(--mono);color:var(--ash);overflow-wrap:anywhere;flex:1;min-width:200px}
+.msg{font:13px var(--mono);color:var(--ash);min-height:20px;margin:10px 0 18px}
+.gate{border:1px solid var(--line2);margin-bottom:16px;background:#070707}
+.gate .top{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dust)}
+.gate .top b{color:var(--bone);font-weight:500}
+.gate h3{font:500 17px var(--sans);padding:14px 16px 0}
+.gate pre{font:13px/1.6 var(--mono);color:#cfcdc7;padding:12px 16px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto}
+.gate .act{display:grid;grid-template-columns:1fr auto auto;gap:8px;padding:12px 16px 16px}
+.gate input{background:var(--ink);border:1px solid var(--line2);color:var(--bone);font:14px var(--sans);padding:12px;min-width:0}
+.gate input:focus{outline:none;border-color:var(--bone)}
+.empty{border:1px dashed var(--line2);padding:30px 18px;color:var(--ash);font-size:15px}
+code{font:13px var(--mono);background:#151514;padding:2px 6px}
+.steps{margin-top:26px;border-top:1px solid var(--line)}
+.steps p{padding:14px 0;border-bottom:1px solid var(--line);color:var(--ash)}
+.steps span{font:500 11px var(--mono);color:var(--dust);margin-right:12px}
+@media (max-width:560px){.gate .act{grid-template-columns:1fr 1fr}.gate input{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><img src="/assets/mark.png" alt="">MIRMO</a>
+  <span class="tag">Remote approvals</span>
+</header>
+<main>
+  <h1>Your gates,<br>in your pocket.</h1>
+  <p class="lede">Everything your agents hold for approval on your machine shows up here. Approve, or deny with a note the agent reads.</p>
+
+  <div id="nolink" hidden>
+    <div class="steps">
+      <p><span>01</span>On your machine, run <code>mirmo remote on</code>.</p>
+      <p><span>02</span>Open the link it prints on this phone. Keep it private: it is the key to that machine's gates.</p>
+      <p><span>03</span>Connect a wallet holding $MIRMO and sign once.</p>
+    </div>
+  </div>
+
+  <div id="app" hidden>
+    <div class="bar">
+      <button type="button" id="connect">Connect wallet</button>
+      <span class="who" id="who">Approving needs a wallet holding <span id="min">0.01% of supply</span> $MIRMO.</span>
+      <button type="button" class="ghost" id="off" hidden>Disconnect</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div id="list"><div class="empty">Waiting for your machine…</div></div>
+  </div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TOKEN = location.hash.slice(1);
+const S = { eth: null, addr: null, dev: null, auth: null };
+const store = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} }, del(k) { try { sessionStorage.removeItem(k); } catch {} } };
+
+async function devKey(tok) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tok));
+  return Array.from(new Uint8Array(h).slice(0, 16), (x) => x.toString(16).padStart(2, '0')).join('');
+}
+function ago(t) { const s = (Date.now() - t) / 1000; return s < 60 ? 'now' : s < 3600 ? Math.round(s / 60) + 'm ago' : Math.round(s / 3600) + 'h ago'; }
+
+async function connect() {
+  S.eth = window.phantom?.ethereum || window.ethereum;
+  if (!S.eth) { $('#msg').textContent = 'No EVM wallet found. Open this link in Phantom, MetaMask or Rabby.'; return; }
+  const [a] = await S.eth.request({ method: 'eth_requestAccounts' });
+  S.addr = a.toLowerCase();
+  // one signature per session proves the wallet; the relay re-checks the balance on every decision
+  let auth = store.get('mirmo-remote:' + S.dev);
+  if (!auth || auth.addr !== S.addr || Date.now() - auth.at > 11 * 3600e3) {
+    const message = `MIRMO remote\nDevice: ${S.dev}\nAddress: ${S.addr}\nTime: ${new Date().toISOString()}`;
+    const signature = await S.eth.request({ method: 'personal_sign', params: [message, S.addr] });
+    auth = { addr: S.addr, message, signature, at: Date.now() };
+    store.set('mirmo-remote:' + S.dev, auth);
+  }
+  S.auth = auth;
+  $('#connect').hidden = true; $('#off').hidden = false;
+  $('#who').textContent = S.addr.slice(0, 6) + '…' + S.addr.slice(-4);
+  const h = await fetch('/api/holder/' + S.addr).then((r) => r.json()).catch(() => ({}));
+  if (!h.error && h.remoteMin != null) {
+    const ok = h.balance >= h.remoteMin;
+    $('#who').textContent = `${S.addr.slice(0, 6)}…${S.addr.slice(-4)} · ${h.balance.toLocaleString('en-US')} $MIRMO · ${ok ? 'approvals unlocked' : 'needs ' + h.remoteMin.toLocaleString('en-US')}`;
+  }
+  render();
+}
+
+let last = { pending: [] };
+async function poll() {
+  try {
+    const r = await fetch('/api/relay/pending', { headers: { 'x-mirmo-device': TOKEN } });
+    if (r.ok) { last = await r.json(); render(); }
+  } catch {}
+}
+function render() {
+  const L = last.pending || [];
+  if (!L.length) {
+    $('#list').innerHTML = `<div class="empty">Nothing waits for you${last.at ? ' · machine seen ' + ago(last.at) : ''}.</div>`;
+    return;
+  }
+  const keep = {}; document.querySelectorAll('.gate input').forEach((i) => keep[i.dataset.g] = i.value);
+  $('#list').innerHTML = L.map((g) => `<div class="gate">
+    <div class="top"><b>${esc(g.kind)}</b><span>${ago(g.ts)}</span></div>
+    ${g.title ? `<h3>${esc(g.title)}</h3>` : ''}
+    <pre>${esc(g.detail)}</pre>
+    <div class="act"><input data-g="${esc(g.id)}" placeholder="Note for the agent (optional)" value="${esc(keep[g.id] || '')}">
+    <button type="button" data-a="1" data-g="${esc(g.id)}" ${S.auth ? '' : 'disabled'}>Approve</button>
+    <button type="button" class="ghost" data-a="0" data-g="${esc(g.id)}" ${S.auth ? '' : 'disabled'}>Deny</button></div>
+  </div>`).join('');
+}
+$('#list').onclick = async (e) => {
+  const b = e.target.closest('button[data-g]'); if (!b || !S.auth) return;
+  const note = document.querySelector(`.gate input[data-g="${CSS.escape(b.dataset.g)}"]`)?.value || '';
+  b.disabled = true;
+  const r = await fetch('/api/relay/decide', { method: 'POST', headers: { 'content-type': 'application/json', 'x-mirmo-device': TOKEN },
+    body: JSON.stringify({ gate: b.dataset.g, approved: b.dataset.a === '1', note, message: S.auth.message, signature: S.auth.signature }) });
+  const d = await r.json().catch(() => ({}));
+  $('#msg').textContent = r.ok ? (b.dataset.a === '1' ? 'Approved. Your machine picks it up in a few seconds.' : 'Denied. The note goes back to the agent.') : (d.error || 'Try again.');
+  if (r.status === 401) { store.del('mirmo-remote:' + S.dev); S.auth = null; $('#connect').hidden = false; $('#off').hidden = true; }
+  poll();
+};
+$('#connect').onclick = () => connect().catch((e) => { $('#msg').textContent = e?.message?.includes('reject') ? 'Cancelled.' : (e?.message || 'Try again.'); });
+$('#off').onclick = async () => {
+  try { await S.eth?.request({ method: 'wallet_revokePermissions', params: [{ eth_accounts: {} }] }); } catch {}
+  store.del('mirmo-remote:' + S.dev); S.addr = S.auth = null;
+  $('#connect').hidden = false; $('#off').hidden = true; $('#who').textContent = 'Disconnected.'; render();
+};
+
+(async () => {
+  if (!/^[A-Za-z0-9_-]{32,64}$/.test(TOKEN)) { $('#nolink').hidden = false; return; }
+  S.dev = await devKey(TOKEN);
+  $('#app').hidden = false;
+  fetch('/api/holder/0x0000000000000000000000000000000000000001').then((r) => r.json()).then((h) => { if (h.remoteMin) $('#min').textContent = h.remoteMin.toLocaleString('en-US'); }).catch(() => {});
+  poll(); setInterval(poll, 4000);
+})();
+</script>
+</body>
+</html>

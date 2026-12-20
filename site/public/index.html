@@ -48,6 +48,8 @@ header{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:c
 nav.links{display:flex;gap:28px;margin-left:auto}
 nav.links a{color:var(--ash);transition:color .2s}
 nav.links a:hover{color:var(--bone)}
+.soc{display:flex;gap:8px}
+nav.links+.soc{margin-left:0}
 .xbtn{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line2);transition:background .2s,border-color .2s}
 .xbtn:hover{background:var(--bone);border-color:var(--bone)}
 .xbtn:hover svg{fill:var(--ink)}
@@ -57,7 +59,7 @@ nav.links a:hover{color:var(--bone)}
 .hero{min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;padding-top:96px;overflow:hidden}
 .ca{display:flex;align-items:center;gap:12px;margin-top:14px;max-width:100%}
 .ca .tag{color:var(--dust)}
-.ca code{font:500 13px var(--mono);color:var(--bone);overflow-wrap:anywhere;min-width:0}
+.ca code{font:500 13px var(--mono);color:var(--bone);overflow-wrap:anywhere;min-width:0;text-transform:none;letter-spacing:.02em}
 .ca button{flex:none;width:30px;height:30px;background:#000;border:1px solid var(--line2);display:grid;place-items:center;cursor:pointer;transition:border-color .2s}
 .ca button:hover{border-color:var(--bone)}
 .ca button svg{width:13px;height:13px;stroke:var(--bone);fill:none;stroke-width:1.6}
@@ -193,6 +195,23 @@ nav.links a:hover{color:var(--bone)}
 .fb li small{display:block;color:var(--dust);font:11px var(--mono);margin-top:5px}
 .empty{color:var(--dust);padding:18px 0}
 
+/* ---------- token */
+.tok{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.tok>div{padding:28px 24px 30px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.tok .k{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dust)}
+.tok .k i{font-style:normal;color:var(--bone);border:1px solid var(--line2);padding:2px 7px;margin-left:8px}
+.tok b{font:500 clamp(24px,2.4vw,34px)/1.05 var(--sans);letter-spacing:-.03em}
+.tok p{color:var(--ash);font-size:15px}
+.tok a.go{margin-top:auto;font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid var(--line2);align-self:flex-start;padding-bottom:3px}
+.tok a.go:hover{border-color:var(--bone)}
+.wal{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:26px;font:13px var(--mono)}
+.wal button{background:var(--bone);color:var(--ink);border:0;padding:13px 18px;font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.wal button.ghost{background:none;color:var(--bone);border:1px solid var(--line2)}
+.wal span{color:var(--ash);overflow-wrap:anywhere}
+.fb li button{min-width:52px}
+.fb li .w{display:block;font:10px var(--mono);color:var(--dust);margin-top:3px;letter-spacing:0}
+@media (max-width:900px){.tok{grid-template-columns:1fr}}
+
 /* ---------- faq */
 .faq{border-top:1px solid var(--line)}
 .faq details{border-bottom:1px solid var(--line)}
@@ -250,6 +269,7 @@ footer a:hover{color:var(--bone)}
 /* ---------- phone */
 @media (max-width:720px){
   nav.links{display:none}
+  .soc{margin-left:auto}
   .brand{margin-right:auto}
   .hero{padding-top:82px}
   .hero h1{margin-top:28px}
@@ -306,9 +326,12 @@ footer a:hover{color:var(--bone)}
 <header>
   <a class="brand" href="#top" aria-label="MIRMO home"><img src="assets/mark.png" alt=""><b>MIRMO</b></a>
   <nav class="links mono">
-    <a href="#loop">Loop</a><a href="#gates">Gates</a><a href="#cli">CLI</a><a href="#open">Open</a><a href="#faq">FAQ</a>
+    <a href="#loop">Loop</a><a href="#gates">Gates</a><a href="#cli">CLI</a><a href="#open">Open</a><a href="#token">$MIRMO</a><a href="#faq">FAQ</a>
   </nav>
+  <div class="soc">
+  <a class="xbtn" id="ghbtn" href="#" target="_blank" rel="noopener" aria-label="MIRMO on GitHub"><svg viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></a>
   <a class="xbtn" id="xlink" href="https://x.com" target="_blank" rel="noopener" aria-label="MIRMO on X"><svg viewBox="0 0 24 24"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.1l-4.8-6.3L6.6 22H3.5l7.3-8.3L1 2h6.3l4.3 5.7L18.9 2Zm-1.1 18.2h1.7L6.3 3.7H4.5l13.3 16.5Z"/></svg></a>
+  </div>
 </header>
 
 <main id="top">
@@ -488,7 +511,7 @@ mirmo job list</pre></div>
   <div class="head">
     <span class="no mono">07 / Local-first</span>
     <h2 class="rv">Your laptop is the runtime.</h2>
-    <p class="rv">No backend, no account, no telemetry. State lives in one folder on your machine. Your code only goes where your agent and your git remote already send it.</p>
+    <p class="rv">No backend, no account, no telemetry. State lives in one folder on your machine. Your code only goes where your agent and your git remote already send it. The one opt-in exception: remote approvals relay waiting gates to your phone.</p>
   </div>
   <div class="local">
 <div class="tree rv">~/.mirmo/
@@ -526,7 +549,7 @@ mirmo job list</pre></div>
       <div id="commits"></div>
     </div>
     <div class="fb rv" id="feedback">
-      <p class="mono" style="color:var(--dust);margin-bottom:12px">Feedback board</p>
+      <p class="mono" style="color:var(--dust);margin-bottom:12px">Feedback board · holders vote with $MIRMO</p>
       <form id="fbForm">
         <textarea id="fbText" maxlength="600" placeholder="What should MIRMO do next?" required></textarea>
         <div class="row"><input id="fbHandle" maxlength="30" placeholder="@handle (optional)"><button type="submit">Post</button></div>
@@ -537,10 +560,43 @@ mirmo job list</pre></div>
   </div>
 </section>
 
+<!-- $MIRMO -->
+<section class="wrap" id="token">
+  <div class="head">
+    <span class="no mono">09 / $MIRMO</span>
+    <h2 class="rv">Hold it. Steer it.</h2>
+  </div>
+  <div class="tok rv">
+    <div>
+      <span class="k">Roadmap <i>live</i></span>
+      <b>Holders vote what ships next.</b>
+      <p>Sign with your wallet and vote on the feedback board. Each vote weighs what you hold, read live from Robinhood Chain. One vote per wallet per item.</p>
+      <a class="go" href="#feedback">Open the board</a>
+    </div>
+    <div>
+      <span class="k">Remote approvals <i>live</i></span>
+      <b>Approve your agent from your phone.</b>
+      <p>Run <code>mirmo remote on</code>, open the link it prints, sign once. Every gated command, plan or push shows up on your phone to approve or deny with a note. Unlocked for wallets holding <span id="remoteMin">0.01% of supply</span>.</p>
+      <a class="go" href="/remote">Open remote</a>
+    </div>
+    <div>
+      <span class="k">Build fund</span>
+      <b>Trading funds the build.</b>
+      <p>Creator fees from $MIRMO trading go to the team building MIRMO. The tool stays free, MIT licensed, and runs on your machine with or without the token.</p>
+      <a class="go" href="https://github.com/MirmoRun/mirmo" id="tokGh" target="_blank" rel="noopener">See the code</a>
+    </div>
+  </div>
+  <div class="wal rv">
+    <button type="button" id="wConnect">Connect wallet</button>
+    <span id="wInfo"></span>
+    <button type="button" class="ghost" id="wOff" hidden>Disconnect</button>
+  </div>
+</section>
+
 <!-- FAQ -->
 <section class="wrap" id="faq">
   <div class="head">
-    <span class="no mono">09 / FAQ</span>
+    <span class="no mono">10 / FAQ</span>
     <h2 class="rv">Questions.</h2>
   </div>
   <div class="faq">
@@ -550,14 +606,14 @@ mirmo job list</pre></div>
     <details><summary><span class="mono">04</span><b>What happens if I close my laptop mid-task?</b><i>+</i></summary><div class="a"><p>The last checkpoint is already on disk. Next time the runner starts, the task goes back in the queue at the same stage, and resumable agents continue the same session.</p></div></details>
     <details><summary><span class="mono">05</span><b>What does it cost?</b><i>+</i></summary><div class="a"><p>MIRMO is free and MIT licensed. You bring your own agent, so model usage is billed by your provider. The board shows agent spend per task when the provider reports it.</p></div></details>
     <details><summary><span class="mono">06</span><b>Where are my API keys stored?</b><i>+</i></summary><div class="a"><p>In <code>~/.mirmo/config.json</code> on your machine, readable only by your user. Nothing is sent anywhere except to the tracker the key belongs to.</p></div></details>
-    <details><summary><span class="mono">07</span><b>What is $MIRMO?</b><i>+</i></summary><div class="a"><p>The community token of the project on Robinhood Chain. The tool itself needs no token and no wallet.</p></div></details>
+    <details><summary><span class="mono">07</span><b>What is $MIRMO?</b><i>+</i></summary><div class="a"><p>The token of the project on Robinhood Chain. Holders vote the roadmap with weight equal to what they hold, and wallets holding 0.01% of supply unlock remote approvals from their phone. The CLI itself needs no token and no wallet.</p></div></details>
   </div>
 </section>
 
 <!-- ABOUT -->
 <section class="wrap" id="about">
   <div class="head">
-    <span class="no mono">10 / About</span>
+    <span class="no mono">11 / About</span>
     <h2 class="rv">Built like concrete.</h2>
   </div>
   <div class="about">
@@ -587,7 +643,7 @@ mirmo job list</pre></div>
 <script>
 /* ===== launch config: the only lines to edit ===== */
 const CONFIG = {
-  ca: '',                 // contract address, also served by /api/ca
+  ca: '0x130e0af920ed0868d8e61ca8737c94492a31f85d',                 // contract address, also served by /api/ca
   x: 'https://x.com/usemirmo',     // project X account
   repo: 'MirmoRun/mirmo'                // GitHub owner/repo, e.g. mirmodev/mirmo
 };
@@ -601,8 +657,8 @@ $('#xlink').href = $('#xlink2').href = CONFIG.x;
 if (CONFIG.repo) {
   const cmd = `npm install -g github:${CONFIG.repo}`;
   $('#installCmd').textContent = $('#installCmd2').textContent = cmd;
-  $('#ghlink').href = `https://github.com/${CONFIG.repo}`;
-} else { $('#ghlink').remove(); $('#ghsep').remove(); }
+  $('#ghlink').href = $('#ghbtn').href = $('#tokGh').href = `https://github.com/${CONFIG.repo}`;
+} else { $('#ghlink').remove(); $('#ghsep').remove(); $('#ghbtn').remove(); }
 
 // CA
 function setCA(ca) {
@@ -638,7 +694,8 @@ function ago(t) { const s = (Date.now() - t) / 1000; return s < 3600 ? Math.max(
 async function loadFb() {
   try {
     const list = await (await fetch('/api/feedback')).json();
-    $('#fbList').innerHTML = list.length ? list.slice(0, 30).map((f) => `<li><button data-v="${esc(f.id)}">▲ ${f.votes}</button><div><p>${esc(f.text)}</p><small>${f.handle ? esc(f.handle) + ' · ' : ''}${ago(f.at)} ago</small></div></li>`).join('') : '<li class="empty" style="display:block">Be the first to ask for something.</li>';
+    list.sort((a, b) => (b.weight || 0) - (a.weight || 0) || b.at - a.at);
+    $('#fbList').innerHTML = list.length ? list.slice(0, 30).map((f) => `<li><button data-v="${esc(f.id)}" title="Vote with your $MIRMO">▲ ${f.voters || 0}<span class="w">${fmt(f.weight || 0)}</span></button><div><p>${esc(f.text)}</p><small>${f.handle ? esc(f.handle) + ' · ' : ''}${ago(f.at)} ago</small></div></li>`).join('') : '<li class="empty" style="display:block">Be the first to ask for something.</li>';
   } catch { $('#fbList').innerHTML = ''; }
 }
 loadFb();
@@ -651,9 +708,41 @@ $('#fbForm').onsubmit = async (e) => {
 };
 $('#fbList').onclick = async (e) => {
   const b = e.target.closest('button[data-v]'); if (!b) return;
-  const r = await fetch(`/api/feedback/${b.dataset.v}/vote`, { method: 'POST' });
-  if (r.ok) loadFb(); else { const d = await r.json().catch(() => ({})); $('#fbMsg').textContent = d.error || ''; }
+  try {
+    const addr = W.addr || await connect();
+    if (!addr) return;
+    const message = `MIRMO vote\nItem: ${b.dataset.v}\nAddress: ${addr}\nTime: ${new Date().toISOString()}`;
+    const signature = await W.eth.request({ method: 'personal_sign', params: [message, addr] });
+    const r = await fetch(`/api/feedback/${b.dataset.v}/vote`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message, signature }) });
+    const d = await r.json().catch(() => ({}));
+    $('#fbMsg').textContent = r.ok ? 'Vote counted.' : (d.error || 'Try again.');
+    if (r.ok) loadFb();
+  } catch (err) { $('#fbMsg').textContent = err?.message?.includes('rejected') ? 'Signature cancelled.' : (err?.message || 'Try again.'); }
 };
+
+// wallet: asked only when the visitor clicks, and can be disconnected any time
+const W = { eth: null, addr: null };
+function fmt(n) { return n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n); }
+async function connect() {
+  W.eth = window.phantom?.ethereum || window.ethereum;
+  if (!W.eth) { $('#wInfo').textContent = 'No EVM wallet found. Install Phantom, MetaMask or Rabby.'; $('#fbMsg').textContent = 'Connect an EVM wallet to vote.'; return null; }
+  const [a] = await W.eth.request({ method: 'eth_requestAccounts' });
+  W.addr = a.toLowerCase();
+  $('#wConnect').hidden = true; $('#wOff').hidden = false;
+  $('#wInfo').textContent = W.addr.slice(0, 6) + '…' + W.addr.slice(-4);
+  fetch('/api/holder/' + W.addr).then((r) => r.json()).then((h) => {
+    if (h.error) return;
+    const ok = h.balance >= h.remoteMin;
+    $('#wInfo').textContent = `${W.addr.slice(0, 6)}…${W.addr.slice(-4)} · ${h.balance.toLocaleString('en-US')} $MIRMO · ${h.balance >= 1 ? 'can vote' : 'cannot vote yet'} · remote ${ok ? 'unlocked' : 'needs ' + h.remoteMin.toLocaleString('en-US')}`;
+  }).catch(() => {});
+  return W.addr;
+}
+$('#wConnect').onclick = () => connect().catch((e) => { $('#wInfo').textContent = e?.message || 'Connection cancelled.'; });
+$('#wOff').onclick = async () => {
+  try { await W.eth?.request({ method: 'wallet_revokePermissions', params: [{ eth_accounts: {} }] }); } catch {}
+  W.addr = null; $('#wConnect').hidden = false; $('#wOff').hidden = true; $('#wInfo').textContent = '';
+};
+fetch('/api/holder/0x0000000000000000000000000000000000000001').then((r) => r.json()).then((h) => { if (h.remoteMin) $('#remoteMin').textContent = h.remoteMin.toLocaleString('en-US') + ' $MIRMO (0.01% of supply)'; }).catch(() => {});
 
 // reveal on scroll
 const io = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
