@@ -1,0 +1,59 @@
+# MIRMO
+
+[mirmo.run](https://mirmo.run) · [@usemirmo](https://x.com/usemirmo)
+
+Coding agents from ticket to reviewed pull request, on your own machine.
+
+Point an agent at a Linear, Jira or GitHub ticket. MIRMO plans, codes in an isolated git worktree, runs your tests and fixes failures, commits, opens a draft PR, has a second agent review the diff, and reports back on the ticket. Anything destructive waits for you.
+
+```bash
+npm install -g github:MirmoRun/mirmo
+cd your-repo
+mirmo init
+mirmo run --ticket ENG-42      # or: mirmo run "add rate limiting to /login"
+mirmo board                    # local dashboard at http://127.0.0.1:41777
+```
+
+## Requirements
+- Node.js 22.13+
+- At least one agent: Claude Code, Codex CLI, Gemini CLI, or Ollama running locally
+- `gh` logged in for pushes and PRs (`gh auth login`)
+
+## The loop
+`prepare → plan → code → test → commit → push → pr → review → report`
+
+Every stage writes a checkpoint to `~/.mirmo/runtime/state.db` (SQLite, WAL). Stop the runner, close the laptop, come back: the task wakes at the last checkpoint and the agent session resumes (Claude Code and Codex keep their session id).
+
+## Gates
+- Destructive shell commands (`rm -rf`, force push, push to main, `git reset --hard`, schema drops, `prisma migrate reset`, `terraform destroy`, `curl | sh`, `sudo`, publish…) pause the agent until you approve or deny. Add your own: `mirmo config rule "<regex>"`.
+- Optional stage gates: `mirmo gate on plan` (approve the plan before code), `mirmo gate on push`.
+- Deny with a note and the agent gets the note.
+- Agents never touch your main branch: each task lives in `~/.mirmo/worktrees/<project>/<task>` on its own branch. Merging stays yours.
+
+## Commands
+| | |
+|---|---|
+| `mirmo run "<goal>"` / `--ticket KEY` | new task, runs in the terminal (or `--bg` for the board runner) |
+| `mirmo tasks` / `show <id>` / `resume <id>` / `stop <id>` | follow and control tasks |
+| `mirmo gates` / `approve <id>` / `deny <id> --note ".."` | what waits for you |
+| `mirmo tickets` | open tickets from the project tracker |
+| `mirmo review <pr> [--post]` | first-pass review of any PR |
+| `mirmo claude -p ".."` (c, x, g, o) | one-shot question to any agent, read-only |
+| `mirmo job add "@nightly" "<prompt>"` | scheduled work, each run is a normal gated task |
+| `mirmo goal add "<title>" --every 6h` | objective with a worker: observe, decide, act, receipt |
+| `mirmo connect linear\|jira\|github` | trackers (API key / API token / gh login) |
+| `mirmo project set <key> <value>` | provider, model, review_provider, test_cmd, tracker, tracker_scope |
+| `mirmo doctor` | check everything |
+
+## Local only
+No account, no cloud, no telemetry. State, credentials (`~/.mirmo/config.json`, mode 600) and checkpoints stay on your machine. The board listens on 127.0.0.1 only and refuses foreign hosts.
+
+## Repository layout
+- `bin/`, `src/` the CLI, runner, gates, providers and trackers
+- `board/` the local board served on 127.0.0.1
+- `test/` unit tests plus stand-ins for the agent CLIs and tracker APIs
+- `site/` the mirmo.run website and its Cloudflare Worker
+
+Run the tests: `npm test`
+
+MIT

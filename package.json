@@ -1,0 +1,44 @@
+{
+  "name": "mirmo",
+  "version": "1.0.0",
+  "description": "Local-first workspace that drives coding agents from ticket to reviewed pull request, with human gates.",
+  "type": "module",
+  "bin": {
+    "mirmo": "bin/mirmo.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "board",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MirmoRun/mirmo.git"
+  },
+  "homepage": "https://mirmo.run",
+  "bugs": {
+    "url": "https://github.com/MirmoRun/mirmo/issues"
+  },
+  "keywords": [
+    "ai",
+    "coding-agents",
+    "claude-code",
+    "codex",
+    "gemini",
+    "ollama",
+    "linear",
+    "jira",
+    "github",
+    "cli",
+    "local-first"
+  ]
+}
