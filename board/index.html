@@ -107,9 +107,9 @@ async function openTask(id){
   $('#detail').innerHTML=`<div class="card">
     <div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(t.title)}</h3><span class="st ${t.status}" id="dst">${t.status}</span></div>
     <div class="kv" style="margin:10px 0"><span>stage</span><span id="dstage">${t.stage}</span><span>agent</span><span>${t.provider}${t.model?' / '+esc(t.model):''}</span>
-    <span>branch</span><span>${esc(t.branch||'-')}</span>${t.ticket_url?`<span>ticket</span><span><a href="${esc(t.ticket_url)}" target="_blank">${esc(t.ticket_ref)}</a></span>`:''}
+    <span>branch</span><span id="dbr">${esc(t.branch||'-')}</span>${t.ticket_url?`<span>ticket</span><span><a href="${esc(t.ticket_url)}" target="_blank">${esc(t.ticket_ref)}</a></span>`:''}
     <span>PR</span><span id="dpr">${t.pr_url?`<a href="${esc(t.pr_url)}" target="_blank">${esc(t.pr_url)}</a>`:'-'}</span>
-    <span>checkpoints</span><span>${d.checkpoints.length}</span><span>spend</span><span>$${(+t.cost_usd||0).toFixed(3)}</span></div>
+    <span>checkpoints</span><span id="dcp">${d.checkpoints.length}</span><span>spend</span><span id="dsp">$${(+t.cost_usd||0).toFixed(3)}</span></div>
     <div id="dgates"></div>
     <div class="row" style="margin-bottom:10px"><button class="btn ghost" id="dstop">Stop</button><button class="btn ghost" id="dres">Resume</button></div>
     <div class="log" id="dlog"></div></div>`;
@@ -117,8 +117,8 @@ async function openTask(id){
   $('#dres').onclick=()=>api(`tasks/${id}/resume`,{}).then(()=>toast('Queued'));
   const log=$('#dlog');
   es=new EventSource(`/api/tasks/${id}/stream?after=0`);
-  es.onmessage=m=>{const e=JSON.parse(m.data);const near=log.scrollHeight-log.scrollTop-log.clientHeight<60;const s=document.createElement('span');s.className='k-'+e.kind;s.textContent=(e.kind==='tool'?'› ':e.kind==='stage'?'● ':e.kind==='gate'?'⏸ ':'')+e.text+'\n';log.appendChild(s);if(near)log.scrollTop=log.scrollHeight};
-  es.addEventListener('task',m=>{const x=JSON.parse(m.data);$('#dst').textContent=x.status;$('#dst').className='st '+x.status;$('#dstage').textContent=x.stage;if(x.pr_url)$('#dpr').innerHTML=`<a href="${esc(x.pr_url)}" target="_blank">${esc(x.pr_url)}</a>`;
+  es.onmessage=m=>{const e=JSON.parse(m.data);const near=log.scrollHeight-log.scrollTop-log.clientHeight<60;const s=document.createElement('span');s.className='k-'+e.kind;s.textContent=(e.kind==='tool'?'› ':e.kind==='stage'?'● ':e.kind==='gate'?'⏸ ':'')+(e.kind==='gate'?e.text.split('\n')[0]:e.text)+'\n';log.appendChild(s);if(near)log.scrollTop=log.scrollHeight};
+  es.addEventListener('task',m=>{const x=JSON.parse(m.data);$('#dst').textContent=x.status;$('#dst').className='st '+x.status;$('#dstage').textContent=x.stage;if(x.branch)$('#dbr').textContent=x.branch;if(x.checkpoints!=null)$('#dcp').textContent=x.checkpoints;$('#dsp').textContent='$'+(+x.cost_usd||0).toFixed(3);if(x.pr_url)$('#dpr').innerHTML=`<a href="${esc(x.pr_url)}" target="_blank">${esc(x.pr_url)}</a>`;
     const box=$('#dgates');const ids=x.gates.map(g=>g.id).join();if(box.dataset.ids!==ids){box.dataset.ids=ids;box.innerHTML=x.gates.map(gateHtml).join('')}});
 }
 function gateHtml(g){return `<div class="gate" data-g="${g.id}"><b>Waiting for you · ${esc(g.kind)}</b>${g.title?` <span class="muted">${esc(g.title)}</span>`:''}<pre>${esc(g.detail)}</pre>
