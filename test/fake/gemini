@@ -1,0 +1,12 @@
+#!/usr/bin/env node
+// Stand-in for Gemini CLI used only by the test suite: headless, prompt on stdin, -p appended.
+import fs from 'node:fs';
+const a = process.argv.slice(2);
+if (!a.includes('-p')) { console.error('would open interactive mode'); process.exit(2); }
+let p = ''; process.stdin.on('data', (d) => (p += d)); process.stdin.on('end', () => {
+  const mode = a[a.indexOf('--approval-mode') + 1];
+  if (/strict code reviewer/.test(p)) return console.log('No blocking issues.');
+  if (mode === 'plan') return console.log('Plan: add hello.txt.');
+  fs.writeFileSync('hello.txt', 'hi\n'); fs.writeFileSync('ok.flag', '1');
+  console.log('Added hello.txt');
+});

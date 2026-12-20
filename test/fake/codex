@@ -1,0 +1,22 @@
+#!/usr/bin/env node
+// Stand-in for Codex CLI used only by the test suite: `codex exec --json ... -` with the SDK's JSONL events.
+import fs from 'node:fs';
+const a = process.argv.slice(2);
+let p = ''; process.stdin.on('data', (d) => (p += d)); process.stdin.on('end', () => {
+  const out = (o) => console.log(JSON.stringify(o));
+  const ri = a.indexOf('resume');
+  out({ type: 'thread.started', thread_id: ri >= 0 ? a[ri + 1] : 'thr_' + Date.now() });
+  out({ type: 'turn.started' });
+  const write = a.includes('workspace-write');
+  let text;
+  if (/strict code reviewer/.test(p)) text = 'No blocking issues.';
+  else if (!write) text = 'Plan: add hello.txt.';
+  else {
+    fs.writeFileSync('hello.txt', 'hi\n'); fs.writeFileSync('ok.flag', '1');
+    out({ type: 'item.completed', item: { id: 'i1', type: 'command_execution', command: 'ls', aggregated_output: '', exit_code: 0, status: 'completed' } });
+    out({ type: 'item.completed', item: { id: 'i2', type: 'file_change', changes: [{ path: 'hello.txt', kind: 'add' }], status: 'completed' } });
+    text = 'Added hello.txt';
+  }
+  out({ type: 'item.completed', item: { id: 'i3', type: 'agent_message', text } });
+  out({ type: 'turn.completed', usage: { input_tokens: 10, cached_input_tokens: 0, output_tokens: 5 } });
+});

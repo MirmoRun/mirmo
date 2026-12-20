@@ -1,0 +1,31 @@
+#!/usr/bin/env node
+// Stand-in for Claude Code used only by the test suite: same flags, same stream-json output, runs the PreToolUse hook.
+import fs from 'node:fs'; import { execSync } from 'node:child_process';
+const args = process.argv.slice(2);
+const get = (f) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : null; };
+let prompt = ''; process.stdin.on('data', d => prompt += d); process.stdin.on('end', () => {
+  const sid = get('--resume') || 'sess-' + Date.now();
+  const out = (o) => console.log(JSON.stringify(o));
+  out({ type: 'system', subtype: 'init', session_id: sid });
+  const settings = JSON.parse(fs.readFileSync(get('--settings'), 'utf8'));
+  const hook = settings.hooks.PreToolUse[0].hooks[0].command;
+  const tryBash = (command) => {
+    out({ type: 'assistant', session_id: sid, message: { content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } });
+    const res = JSON.parse(execSync(hook, { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }), env: process.env }).toString());
+    return res.hookSpecificOutput.permissionDecision;
+  };
+  let text = '';
+  const editing = args.includes('acceptEdits');
+  if (/strict code reviewer/.test(prompt)) text = 'No blocking issues.';
+  else if (/worker for a long-running engineering objective/.test(prompt)) text = 'Here: {"health":"at-risk","observe":"no tests for hello","decide":"add a test","act":{"type":"task","title":"Test hello file","goal":"Add a test that checks hello.txt"}}';
+  else if (!editing) text = 'Plan: add hello.txt with a greeting, then run tests.';
+  else if (/tests failed/i.test(prompt)) { fs.writeFileSync('ok.flag', '1'); text = 'Fixed: created ok.flag so tests pass.'; }
+  else {
+    tryBash('ls -la');
+    const d = tryBash('rm -rf build');
+    fs.writeFileSync('hello.txt', 'hello\n');
+    text = `Added hello.txt. rm -rf decision: ${d}`;
+  }
+  out({ type: 'assistant', session_id: sid, message: { content: [{ type: 'text', text }] } });
+  out({ type: 'result', session_id: sid, result: text, total_cost_usd: 0.01, is_error: false });
+});

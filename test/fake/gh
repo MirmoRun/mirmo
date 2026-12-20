@@ -1,0 +1,22 @@
+#!/usr/bin/env node
+// Stand-in for the GitHub CLI used only by the test suite. Logs every call to $GH_LOG.
+import fs from 'node:fs';
+const a = process.argv.slice(2);
+const log = (x) => fs.appendFileSync(process.env.GH_LOG || '/tmp/gh.log', x + '\n');
+const flag = (f) => { const i = a.indexOf(f); return i >= 0 ? a[i + 1] : null; };
+log(a.join(' '));
+const k = a.slice(0, 2).join(' ');
+if (k === 'auth status') { console.log('Logged in to github.com as tester'); process.exit(0); }
+if (k === 'api user') { console.log('tester'); process.exit(0); }
+if (k === 'pr create') {
+  if (!flag('--head') || !flag('--base') || !flag('--title') || !fs.existsSync(flag('--body-file'))) { console.error('bad args'); process.exit(1); }
+  log('BODY ' + fs.readFileSync(flag('--body-file'), 'utf8').replace(/\n/g, '\\n'));
+  console.log('https://github.com/acme/repo/pull/7'); process.exit(0);
+}
+if (k === 'pr comment') { log('COMMENT ' + fs.readFileSync(flag('--body-file'), 'utf8').replace(/\n/g, '\\n')); process.exit(0); }
+if (k === 'pr view') { console.log(JSON.stringify({ number: 7, title: 'T', body: 'B', url: 'https://github.com/acme/repo/pull/7', headRefName: 'x', baseRefName: 'main' })); process.exit(0); }
+if (k === 'pr diff') { console.log('diff --git a/x b/x\n+hello'); process.exit(0); }
+if (k === 'issue list') { console.log(JSON.stringify([{ number: 12, title: 'Add hello file', body: 'Please add hello.txt', url: 'https://github.com/acme/repo/issues/12', state: 'OPEN', assignees: [] }])); process.exit(0); }
+if (k === 'issue view') { console.log(JSON.stringify({ number: Number(a[2]), title: 'Add hello file', body: 'Please add hello.txt', url: `https://github.com/acme/repo/issues/${a[2]}`, state: 'OPEN', assignees: [], comments: [{ author: { login: 'kai' }, body: 'keep it short' }] })); process.exit(0); }
+if (k === 'issue comment') { log('ISSUECOMMENT ' + flag('--body')); process.exit(0); }
+console.error('fake gh: unhandled ' + a.join(' ')); process.exit(1);
