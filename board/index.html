@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__BRAND__ board</title>
+<style>
+:root{--bg:#0a0a0a;--panel:#121212;--line:#262624;--ink:#ececf1;--mute:#8a8a96;--acc:#e8e6e1;--warn:#ffcf5c;--bad:#ff6b6b;--run:#6bc8ff;font:14px/1.45 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:18px;padding:14px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header b{letter-spacing:.08em}header .stats{display:flex;gap:18px;margin-left:auto;color:var(--mute);font-size:12px}
+header .stats span b{color:var(--ink);letter-spacing:0}
+nav{display:flex;gap:4px;padding:10px 22px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{background:none;border:0;padding:7px 12px;border-radius:8px;color:var(--mute);cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--panel);color:var(--ink)}nav .pill{background:var(--warn);color:#000;border-radius:9px;padding:0 6px;font-size:11px;margin-left:5px}
+main{padding:18px 22px;max-width:1400px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+input,select,textarea{background:#0b0b0d;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+textarea{width:100%;min-height:70px;resize:vertical}
+.btn{background:var(--acc);color:#0a0a0a;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.btn.bad{background:var(--bad);color:#200}
+.list{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.item{padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:#111114}
+.item:hover,.item.sel{border-color:#3a3a44}.item .t{font-weight:600;overflow-wrap:anywhere}.item .m{color:var(--mute);font-size:12px;margin-top:3px}
+.st{font-size:11px;padding:1px 7px;border-radius:9px;border:1px solid currentColor}
+.done{color:var(--acc)}.failed{color:var(--bad)}.waiting{color:var(--warn)}.running{color:var(--run)}.queued,.stopped{color:var(--mute)}
+.log{font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0a0a0c;border:1px solid var(--line);border-radius:10px;padding:12px;height:56vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.log .k-tool,.log .k-info,.log .k-log{color:var(--mute)}.log .k-error{color:var(--bad)}.log .k-gate{color:var(--warn)}.log .k-stage{color:var(--run)}.log .k-plan,.log .k-review{color:var(--ink);border-left:2px solid var(--acc);padding-left:8px;display:block;margin:6px 0}
+.gate{border:1px solid var(--warn);border-radius:10px;padding:12px;margin:10px 0;background:#1c1806}
+.gate pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font-size:12.5px}
+.muted{color:var(--mute)}h3{margin:0 0 10px;font-size:15px}a{color:var(--acc)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}.kv span:nth-child(odd){color:var(--mute)}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--panel);border:1px solid var(--line);padding:10px 14px;border-radius:10px;display:none}
+.empty{color:var(--mute);padding:20px;text-align:center}
+header .stats span{white-space:nowrap}
+@media(max-width:700px){header{flex-wrap:wrap;gap:8px}header .stats{margin-left:0;width:100%;flex-wrap:wrap;gap:6px 14px}#who{display:none}main{padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <b>__BRAND__</b><span class="muted" id="who">local board</span>
+  <div class="stats" id="stats"></div>
+</header>
+<nav id="nav"></nav>
+<main id="view"></main>
+<div class="toast" id="toast"></div>
+<script>
+const TOKEN='__TOKEN__';
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ago=ts=>{if(!ts)return'-';const s=(Date.now()-ts)/1e3;return s<60?Math.round(s)+'s':s<3600?Math.round(s/60)+'m':s<86400?Math.round(s/3600)+'h':Math.round(s/86400)+'d'};
+async function api(path,body,method){
+  const r=await fetch('/api/'+path,{method:method||(body?'POST':'GET'),headers:{'content-type':'application/json','x-token':TOKEN},body:body?JSON.stringify(body):undefined});
+  const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j;
+}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3200)}
+let S={},tab='tasks',sel=null,es=null,providers={};
+const TABS=[['tasks','Tasks'],['gates','Approvals'],['tickets','Tickets'],['jobs','Scheduled'],['goals','Objectives'],['chat','Chat'],['projects','Projects']];
+
+async function refresh(){
+  try{S=await api('state')}catch(e){return}
+  $('#stats').innerHTML=`<span><b>${S.stats.running}</b> running</span><span><b>${S.stats.waiting}</b> waiting on you</span><span><b>${S.stats.prs24h}</b> PRs / 24h</span><span><b>${S.stats.done24h}</b> done / 24h</span><span><b>$${(+S.stats.cost).toFixed(2)}</b> agent spend</span>`;
+  $('#nav').innerHTML=TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-t="${k}">${l}${k==='gates'&&S.gates.length?`<span class="pill">${S.gates.length}</span>`:''}</button>`).join('');
+  if(!document.activeElement||!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))render();
+}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;sel=null;closeStream();render();refresh()};
+const projOpts=(v)=>S.projects.map(p=>`<option value="${p.id}" ${v===p.id?'selected':''}>${esc(p.name)}</option>`).join('');
+const provOpts=(v)=>`<option value="">project default</option>`+['claude','codex','gemini','ollama'].map(p=>`<option ${v===p?'selected':''} ${providers[p]&&!providers[p].installed?'disabled':''}>${p}</option>`).join('');
+const noProj=()=>`<div class="card empty">No project yet. In a repo, run <code>mirmo init</code>.</div>`;
+
+function render(){
+  const v=$('#view');
+  if(tab==='tasks')return renderTasks(v);
+  if(tab==='gates')return renderGates(v);
+  if(tab==='tickets')return renderTickets(v);
+  if(tab==='jobs')return renderJobs(v);
+  if(tab==='goals')return renderGoals(v);
+  if(tab==='chat')return renderChat(v);
+  if(tab==='projects')return renderProjects(v);
+}
+
+function renderTasks(v){
+  if(!S.projects.length)return v.innerHTML=noProj();
+  if(!$('#tasklist')){
+    v.innerHTML=`<div class="grid"><div>
+      <div class="card"><h3>New task</h3>
+        <div class="row"><select id="np">${projOpts()}</select><select id="nprov">${provOpts()}</select></div>
+        <textarea id="ngoal" placeholder="Goal, or leave empty and give a ticket"></textarea>
+        <div class="row"><input id="nticket" placeholder="Ticket: ENG-42, PROJ-7, #12 or URL" style="flex:1"><button class="btn" id="ngo">Start</button></div>
+      </div>
+      <div class="list" id="tasklist"></div></div>
+      <div id="detail"><div class="card empty">Pick a task to watch it live.</div></div></div>`;
+    $('#ngo').onclick=async()=>{try{const t=await api('tasks',{project:$('#np').value,provider:$('#nprov').value||undefined,goal:$('#ngoal').value.trim()||undefined,ticket:$('#nticket').value.trim()||undefined});$('#ngoal').value='';$('#nticket').value='';sel=t.id;toast('Task queued');refresh();openTask(t.id)}catch(e){toast(e.message)}};
+  }
+  $('#tasklist').innerHTML=S.tasks.length?S.tasks.map(t=>`<div class="item ${sel===t.id?'sel':''}" data-id="${t.id}"><div class="row" style="justify-content:space-between"><span class="t">${esc(t.title)}</span><span class="st ${t.status}">${t.status}</span></div><div class="m">${t.stage} · ${t.provider} · ${ago(t.updated_at)}${t.pr_url?' · PR':''}</div></div>`).join(''):`<div class="empty">No tasks yet.</div>`;
+  $('#tasklist').onclick=e=>{const it=e.target.closest('.item');if(it){sel=it.dataset.id;openTask(sel);refresh()}};
+}
+function closeStream(){if(es){es.close();es=null}}
+async function openTask(id){
+  closeStream();
+  const d=await api('tasks/'+id);const t=d.task;
+  $('#detail').innerHTML=`<div class="card">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(t.title)}</h3><span class="st ${t.status}" id="dst">${t.status}</span></div>
+    <div class="kv" style="margin:10px 0"><span>stage</span><span id="dstage">${t.stage}</span><span>agent</span><span>${t.provider}${t.model?' / '+esc(t.model):''}</span>
+    <span>branch</span><span>${esc(t.branch||'-')}</span>${t.ticket_url?`<span>ticket</span><span><a href="${esc(t.ticket_url)}" target="_blank">${esc(t.ticket_ref)}</a></span>`:''}
+    <span>PR</span><span id="dpr">${t.pr_url?`<a href="${esc(t.pr_url)}" target="_blank">${esc(t.pr_url)}</a>`:'-'}</span>
+    <span>checkpoints</span><span>${d.checkpoints.length}</span><span>spend</span><span>$${(+t.cost_usd||0).toFixed(3)}</span></div>
+    <div id="dgates"></div>
+    <div class="row" style="margin-bottom:10px"><button class="btn ghost" id="dstop">Stop</button><button class="btn ghost" id="dres">Resume</button></div>
+    <div class="log" id="dlog"></div></div>`;
+  $('#dstop').onclick=()=>api(`tasks/${id}/stop`,{}).then(()=>toast('Stopped'));
+  $('#dres').onclick=()=>api(`tasks/${id}/resume`,{}).then(()=>toast('Queued'));
+  const log=$('#dlog');
+  es=new EventSource(`/api/tasks/${id}/stream?after=0`);
+  es.onmessage=m=>{const e=JSON.parse(m.data);const near=log.scrollHeight-log.scrollTop-log.clientHeight<60;const s=document.createElement('span');s.className='k-'+e.kind;s.textContent=(e.kind==='tool'?'› ':e.kind==='stage'?'● ':e.kind==='gate'?'⏸ ':'')+e.text+'\n';log.appendChild(s);if(near)log.scrollTop=log.scrollHeight};
+  es.addEventListener('task',m=>{const x=JSON.parse(m.data);$('#dst').textContent=x.status;$('#dst').className='st '+x.status;$('#dstage').textContent=x.stage;if(x.pr_url)$('#dpr').innerHTML=`<a href="${esc(x.pr_url)}" target="_blank">${esc(x.pr_url)}</a>`;
+    const box=$('#dgates');const ids=x.gates.map(g=>g.id).join();if(box.dataset.ids!==ids){box.dataset.ids=ids;box.innerHTML=x.gates.map(gateHtml).join('')}});
+}
+function gateHtml(g){return `<div class="gate" data-g="${g.id}"><b>Waiting for you · ${esc(g.kind)}</b>${g.title?` <span class="muted">${esc(g.title)}</span>`:''}<pre>${esc(g.detail)}</pre>
+  <div class="row"><button class="btn" data-a="1">Approve</button><button class="btn bad" data-a="0">Deny</button><input placeholder="Note for the agent (optional)" style="flex:1"></div></div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('.gate button');if(!b)return;const g=b.closest('.gate');
+  try{await api('gates/'+g.dataset.g,{approved:b.dataset.a==='1',note:$('input',g).value||undefined});g.remove();toast(b.dataset.a==='1'?'Approved':'Denied');refresh()}catch(err){toast(err.message)}});
+
+function renderGates(v){v.innerHTML=S.gates.length?S.gates.map(gateHtml).join(''):`<div class="card empty">Nothing waits for you.</div>`}
+
+async function renderTickets(v){
+  if(!S.projects.length)return v.innerHTML=noProj();
+  if($('#tklist'))return;
+  v.innerHTML=`<div class="card"><div class="row"><select id="tp">${projOpts()}</select><select id="ttr"><option value="">project tracker</option><option>linear</option><option>jira</option><option>github</option></select><input id="tscope" placeholder="Team / project key, or me"><button class="btn ghost" id="tload">Load</button></div><div class="list" id="tklist"><div class="empty">Load tickets from Linear, Jira or GitHub.</div></div></div>`;
+  $('#tload').onclick=async()=>{const l=$('#tklist');l.innerHTML='<div class="empty">Loading…</div>';
+    try{const q=new URLSearchParams({project:$('#tp').value});if($('#ttr').value)q.set('tracker',$('#ttr').value);if($('#tscope').value)q.set('scope',$('#tscope').value);
+      const list=await api('tickets?'+q);l.innerHTML=list.length?list.map(t=>`<div class="item"><div class="row" style="justify-content:space-between"><span class="t">${esc(t.key)} ${esc(t.title)}</span><button class="btn" data-k="${esc(t.url)}">Hand to agent</button></div><div class="m">${esc(t.state||'')}${t.assignee?' · '+esc(t.assignee):''}</div></div>`).join(''):'<div class="empty">No open tickets.</div>'}
+    catch(e){l.innerHTML=`<div class="empty">${esc(e.message)}</div>`}};
+  $('#tklist').onclick=async e=>{const b=e.target.closest('button[data-k]');if(!b)return;b.disabled=true;try{const t=await api('tasks',{project:$('#tp').value,ticket:b.dataset.k});toast('Task queued: '+t.title);tab='tasks';sel=t.id;$('#view').innerHTML='';refresh().then(()=>openTask(t.id))}catch(err){toast(err.message);b.disabled=false}};
+}
+
+function renderJobs(v){
+  if(!S.projects.length)return v.innerHTML=noProj();
+  v.innerHTML=`<div class="card"><h3>New scheduled job</h3><div class="row"><select id="jp">${projOpts()}</select><input id="jc" placeholder="Cron: 0 9 * * 1 or @nightly" style="width:200px"><select id="jprov">${provOpts()}</select></div>
+    <textarea id="jt" placeholder="What the agent does each time, e.g. Bump minor dependencies, run tests, open a PR"></textarea><button class="btn" id="jgo">Add</button></div>
+    <div class="list">${S.jobs.map(j=>`<div class="item"><div class="row" style="justify-content:space-between"><span class="t">${esc(j.name)}</span><span class="row"><button class="btn ghost" data-run="${j.id}">Run now</button><button class="btn ghost" data-tog="${j.id}">${j.enabled?'Pause':'Resume'}</button><button class="btn ghost" data-del="${j.id}">Delete</button></span></div><div class="m">${esc(j.cron)} · next ${j.next?new Date(j.next).toLocaleString():'-'} · last ${ago(j.last_run)}</div></div>`).join('')||'<div class="empty">No scheduled jobs.</div>'}</div>`;
+  $('#jgo').onclick=async()=>{try{await api('jobs',{project:$('#jp').value,cron:$('#jc').value.trim(),prompt:$('#jt').value.trim(),provider:$('#jprov').value||undefined});toast('Job added');refresh()}catch(e){toast(e.message)}};
+  v.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>api(`jobs/${b.dataset.run}/run`,{}).then(()=>{toast('Task queued');refresh()}));
+  v.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>api(`jobs/${b.dataset.tog}/toggle`,{}).then(refresh));
+  v.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>api(`jobs/${b.dataset.del}`,{},'DELETE').then(refresh));
+}
+
+function renderGoals(v){
+  if(!S.projects.length)return v.innerHTML=noProj();
+  v.innerHTML=`<div class="card"><h3>New objective</h3><div class="row"><select id="op">${projOpts()}</select><input id="ot" placeholder="Cut p95 of /search under 200 ms" style="flex:1"><select id="oc"><option value="60">every 1h</option><option value="360" selected>every 6h</option><option value="1440">every day</option></select></div>
+    <textarea id="ob" placeholder="Context, constraints, what done looks like"></textarea><button class="btn" id="ogo">Add</button></div>
+    <div class="list">${S.objectives.map(o=>`<div class="item" data-o="${o.id}"><div class="row" style="justify-content:space-between"><span class="t">${esc(o.title)}</span><span class="row"><span class="st ${o.health==='on-track'?'done':o.health==='at-risk'?'waiting':'failed'}">${o.health}</span><button class="btn ghost" data-chk="${o.id}">Check now</button><button class="btn ghost" data-otog="${o.id}">${o.status==='active'?'Pause':'Resume'}</button></span></div><div class="m">every ${o.cadence_min} min · last check ${ago(o.last_check)}</div>${o.last_note?`<div class="m">${esc(o.last_note)}</div>`:''}<div class="rc"></div></div>`).join('')||'<div class="empty">No objectives.</div>'}</div>`;
+  $('#ogo').onclick=async()=>{try{await api('objectives',{project:$('#op').value,title:$('#ot').value.trim(),body:$('#ob').value,cadence_min:$('#oc').value});toast('Objective added');refresh()}catch(e){toast(e.message)}};
+  v.querySelectorAll('[data-chk]').forEach(b=>b.onclick=async ev=>{ev.stopPropagation();b.disabled=true;b.textContent='Checking…';try{await api(`objectives/${b.dataset.chk}/check`,{});refresh()}catch(e){toast(e.message);b.disabled=false}});
+  v.querySelectorAll('[data-otog]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();api(`objectives/${b.dataset.otog}/toggle`,{}).then(refresh)});
+  v.querySelectorAll('[data-o]').forEach(it=>it.onclick=async()=>{const d=await api('objectives/'+it.dataset.o);$('.rc',it).innerHTML=d.receipts.map(r=>`<div class="m" style="margin-top:8px;border-top:1px solid var(--line);padding-top:6px">${new Date(r.ts).toLocaleString()} · ${esc(r.health)}<br>observe: ${esc(r.observe)}<br>decide: ${esc(r.decide)}<br>act: ${esc(r.act)}</div>`).join('')||'<div class="m">No receipts yet.</div>'});
+}
+
+function renderChat(v){
+  if($('#cout'))return;
+  v.innerHTML=`<div class="card"><div class="row"><select id="cp"><option value="">no project</option>${projOpts()}</select><select id="cprov">${['claude','codex','gemini','ollama'].map(p=>`<option ${providers[p]&&!providers[p].installed?'disabled':''}>${p}</option>`).join('')}</select><span class="muted">read-only: the agent can look at the repo, not change it</span></div>
+    <div class="log" id="cout" style="height:46vh;margin:10px 0"></div><div class="row"><textarea id="cin" placeholder="Ask about the codebase, a ticket, an error…" style="flex:1;min-height:50px"></textarea><button class="btn" id="cgo">Send</button></div></div>`;
+  let sid=null,lastProv=null;
+  $('#cgo').onclick=async()=>{const q=$('#cin').value.trim();if(!q)return;const o=$('#cout');o.textContent+=`you › ${q}\n`;$('#cin').value='';$('#cgo').disabled=true;
+    const prov=$('#cprov').value;if(prov!==lastProv){sid=null;lastProv=prov}
+    try{const r=await api('chat',{project:$('#cp').value||undefined,provider:prov,prompt:q,sessionId:sid});sid=r.sessionId||null;o.textContent+=`${prov} › ${r.text}\n\n`}catch(e){o.textContent+=`error › ${e.message}\n\n`}
+    $('#cgo').disabled=false;o.scrollTop=o.scrollHeight};
+}
+
+function renderProjects(v){
+  if(!S.projects.length)return v.innerHTML=noProj();
+  v.innerHTML=S.projects.map(p=>`<div class="card" style="margin-bottom:12px" data-p="${p.id}"><h3>${esc(p.name)} <span class="muted" style="font-weight:400">${esc(p.path)}</span></h3>
+    <div class="row"><label>agent <select data-k="provider">${['claude','codex','gemini','ollama'].map(x=>`<option ${p.provider===x?'selected':''}>${x}</option>`).join('')}</select></label>
+    <label>reviewer <select data-k="review_provider"><option value="">same</option>${['claude','codex','gemini','ollama'].map(x=>`<option ${p.review_provider===x?'selected':''}>${x}</option>`).join('')}</select></label>
+    <label>model <input data-k="model" value="${esc(p.model||'')}" placeholder="default" style="width:140px"></label>
+    <label>tests <input data-k="test_cmd" value="${esc(p.test_cmd||'')}" placeholder="npm test" style="width:160px"></label>
+    <label>tracker <select data-k="tracker"><option value="">none</option>${['linear','jira','github'].map(x=>`<option ${p.tracker===x?'selected':''}>${x}</option>`).join('')}</select></label>
+    <label>scope <input data-k="tracker_scope" value="${esc(p.tracker_scope||'')}" placeholder="team key / me" style="width:120px"></label></div>
+    <div class="row" style="margin-top:10px"><label><input type="checkbox" data-g="plan" ${p.gates.plan?'checked':''}> approve plans before coding</label><label><input type="checkbox" data-g="push" ${p.gates.push?'checked':''}> approve before push</label><span class="muted">Destructive commands always ask.</span></div>
+    <button class="btn" style="margin-top:10px" data-save>Save</button></div>`).join('');
+  v.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const c=b.closest('[data-p]');const body={};c.querySelectorAll('[data-k]').forEach(i=>body[i.dataset.k]=i.value||null);body.gates={};c.querySelectorAll('[data-g]').forEach(i=>body.gates[i.dataset.g]=i.checked);
+    try{await api('projects/'+c.dataset.p,body);toast('Saved');refresh()}catch(e){toast(e.message)}});
+}
+
+api('providers').then(p=>{providers=p;$('#who').textContent='agents: '+Object.entries(p).filter(([,v])=>v.installed).map(([k])=>k).join(', ')||'none installed'}).catch(()=>{});
+refresh();setInterval(()=>{if(tab==='tasks'||tab==='gates')refresh()},2000);
+</script>
+</body>
+</html>
