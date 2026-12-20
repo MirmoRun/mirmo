@@ -346,7 +346,7 @@ footer a:hover{color:var(--bone)}
     <h1><span>Ticket in.</span><span class="dim">Reviewed PR out.</span></h1>
     <div class="hero-copy">
     <p class="lede">MIRMO is a local workspace that drives coding agents through the whole loop: it reads the ticket, plans, codes on its own branch, runs your tests, opens the pull request and reviews it. Anything destructive waits for you.</p>
-    <div class="install"><code id="installCmd">npm install -g mirmo</code><button type="button" data-copy="#installCmd">Copy</button></div>
+    <div class="install"><code id="installCmd">npm install -g @mirmo/cli</code><button type="button" data-copy="#installCmd">Copy</button></div>
     </div>
     <div class="hero-img"><img src="assets/hero.jpg" alt="Raw concrete building against a black sky" width="860" height="380"></div>
   </div>
@@ -626,7 +626,7 @@ mirmo job list</pre></div>
   <div class="in">
     <h2 class="rv">Three commands.</h2>
     <div class="steps">
-      <div><span class="mono">01 / install</span><code id="installCmd2">npm install -g mirmo</code></div>
+      <div><span class="mono">01 / install</span><code id="installCmd2">npm install -g @mirmo/cli</code></div>
       <div><span class="mono">02 / inside your repo</span><code>mirmo init</code></div>
       <div><span class="mono">03 / go</span><code>mirmo run --ticket ENG-42</code></div>
     </div>
@@ -655,7 +655,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 // links + install command
 $('#xlink').href = $('#xlink2').href = CONFIG.x;
 if (CONFIG.repo) {
-  const cmd = `npm install -g github:${CONFIG.repo}`;
+  const cmd = 'npm install -g @mirmo/cli';
   $('#installCmd').textContent = $('#installCmd2').textContent = cmd;
   $('#ghlink').href = $('#ghbtn').href = $('#tokGh').href = `https://github.com/${CONFIG.repo}`;
 } else { $('#ghlink').remove(); $('#ghsep').remove(); $('#ghbtn').remove(); }
