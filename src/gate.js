@@ -1,4 +1,5 @@
 import { Gates } from './db.js';
+import { syncRemote } from './remote.js';
 import { loadConfig } from './config.js';
 import { sleep } from './util.js';
 
@@ -49,6 +50,7 @@ export async function waitForDecision(task_id, kind, detail, { timeoutMs = 24 * 
   while (Date.now() < end) {
     const cur = Gates.get(g.id);
     if (cur && cur.status !== 'pending') return { approved: cur.status === 'approved', note: cur.note, gate: cur };
+    syncRemote().catch(() => {});
     await sleep(700);
   }
   Gates.decide(g.id, false, 'timed out');

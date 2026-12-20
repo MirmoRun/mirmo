@@ -53,6 +53,7 @@ ${C.b('Work')}
   ${N} approve <gate> [--note ..]   / deny <gate> [--note ..]
   ${N} tickets [--tracker linear]   open tickets for this repo
   ${N} review <pr-number>           first-pass review of any PR
+  ${N} remote on | off              approve gates from your phone ($MIRMO holders)
 
 ${C.b('Chat')}
   ${N} -p "<prompt>"                one-shot with the default provider
@@ -148,7 +149,10 @@ async function foreground(taskId) {
         asked.add(g.id);
         await sleep(350);
         console.log(`\n${C.y('⏸  approval needed')} ${C.b(g.kind)}\n${g.detail}\n`);
+        const R = await import('./remote.js');
+        if (!process.stdin.isTTY && R.remoteInfo()) { console.log(C.dim('  waiting for a decision from your phone')); continue; }
         const a = (await ask(`Approve? y = yes, n = no, or type a note to send back`, 'n')).trim();
+        if (Gates.get(g.id)?.status !== 'pending') { console.log(C.dim('  already decided from your phone')); continue; }
         const yes = /^y(es)?$/i.test(a);
         const note = !yes && !/^no?$/i.test(a) ? a : undefined;
         decideGate(g.id, yes, note);
@@ -426,6 +430,24 @@ Next: ${C.c(`${N} run "your goal"`)} or ${C.c(`${N} board`)}`);
   },
 
   async stats() { console.log(Stats.summary()); },
+  async remote([sub], fl) {
+    const R = await import('./remote.js');
+    if (sub === 'on') {
+      const r = R.remoteOn({ url: fl.url, name: fl.name });
+      await R.syncRemote({ force: true });
+      console.log(`${C.g('✓')} remote approvals on
+  open this link on your phone (keep it private, it is the key to this machine's gates):
+  ${C.c(r.link)}
+  approving needs a wallet holding $MIRMO. Gates still work here as usual.
+  the relay sees gate text (commands, plans) while they wait. turn off with: ${N} remote off`);
+    } else if (sub === 'off') {
+      R.remoteOff();
+      console.log(`${C.g('✓')} remote approvals off`);
+    } else {
+      const r = R.remoteInfo();
+      console.log(r ? `remote approvals ${C.g('on')}\n  ${C.c(r.link)}` : `remote approvals ${C.dim('off')} · turn on with: ${N} remote on`);
+    }
+  },
   async version() { console.log(JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version); }
 };
 COMMANDS.ls = COMMANDS.tasks;

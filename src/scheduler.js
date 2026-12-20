@@ -1,4 +1,5 @@
 import { Jobs, Objectives, Projects, Tasks, Events, Gates } from './db.js';
+import { syncRemote } from './remote.js';
 import { createTask, runTask } from './engine.js';
 import { runAgent } from './providers.js';
 import { loadConfig } from './config.js';
@@ -107,6 +108,7 @@ export function startRunner({ onTick } = {}) {
 
   async function tick() {
     if (stopped) return;
+    syncRemote().catch(() => {});
     const cfg = loadConfig();
     while (running.size < cfg.maxParallel) {
       const t = Tasks.claimNext();
