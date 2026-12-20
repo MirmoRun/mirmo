@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MIRMO</title>
+<meta name="description" content="MIRMO runs coding agents from ticket to reviewed pull request, on your own machine. Local-first, human-gated, open source.">
+<meta property="og:title" content="MIRMO">
+<meta property="og:description" content="Ticket in. Reviewed pull request out. Coding agents on your machine, with a human at every gate.">
+<meta property="og:image" content="/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0a0a0a;--slab:#121212;--line:#262624;--line2:#3a3a37;
+  --bone:#e8e6e1;--ash:#9a9893;--dust:#5f5e5a;
+  --gut:clamp(18px,3.2vw,48px);
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  --sans:'Inter Tight',ui-sans-serif,system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--ink);color:var(--bone);font:400 16px/1.5 var(--sans);overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+::selection{background:var(--bone);color:var(--ink)}
+
+/* exposed structure: column lines behind everything */
+.cols{position:fixed;inset:0;pointer-events:none;z-index:0;display:grid;grid-template-columns:repeat(12,1fr);padding:0 var(--gut)}
+.cols i{border-left:1px solid rgba(255,255,255,.028)}
+.cols i:last-child{border-right:1px solid rgba(255,255,255,.028)}
+#grain{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60;opacity:.07;mix-blend-mode:screen}
+
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.wrap{position:relative;z-index:1;padding:0 var(--gut)}
+section{position:relative;z-index:1}
+
+/* ---------- header */
+header{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:24px;padding:18px var(--gut);background:linear-gradient(var(--ink) 55%,rgba(10,10,10,0))}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:40px;height:auto}
+.brand b{font:500 20px/1 var(--sans);letter-spacing:.12em}
+nav.links{display:flex;gap:28px;margin-left:auto}
+nav.links a{color:var(--ash);transition:color .2s}
+nav.links a:hover{color:var(--bone)}
+.xbtn{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line2);transition:background .2s,border-color .2s}
+.xbtn:hover{background:var(--bone);border-color:var(--bone)}
+.xbtn:hover svg{fill:var(--ink)}
+.xbtn svg{width:16px;height:16px;fill:var(--bone)}
+
+/* ---------- hero */
+.hero{min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;padding-top:96px;overflow:hidden}
+.ca{display:flex;align-items:center;gap:12px;margin-top:14px;max-width:100%}
+.ca .tag{color:var(--dust)}
+.ca code{font:500 13px var(--mono);color:var(--bone);overflow-wrap:anywhere;min-width:0}
+.ca button{flex:none;width:30px;height:30px;background:#000;border:1px solid var(--line2);display:grid;place-items:center;cursor:pointer;transition:border-color .2s}
+.ca button:hover{border-color:var(--bone)}
+.ca button svg{width:13px;height:13px;stroke:var(--bone);fill:none;stroke-width:1.6}
+.ca.copied button{background:var(--bone)}.ca.copied button svg{stroke:#000}
+.hero-main{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut);align-items:end;padding-bottom:0;position:relative}
+.hero h1{grid-column:1/-1;font:500 clamp(54px,10.6vw,188px)/.86 var(--sans);letter-spacing:-.055em;position:relative;z-index:2;margin-top:clamp(40px,8vh,110px)}
+.hero h1 span{display:block}
+.hero h1 .dim{color:var(--dust)}
+.hero-copy{grid-column:1/6;grid-row:2;align-self:end;padding-bottom:6px}
+.hero .lede{max-width:60ch;font-size:clamp(17px,1.35vw,21px);line-height:1.45;color:#cfcdc7;margin-top:36px;position:relative;z-index:2}
+.install{margin-top:28px;display:flex;align-items:stretch;border:1px solid var(--line2);background:rgba(10,10,10,.75);position:relative;z-index:2;max-width:560px}
+.install code{flex:1;padding:16px 18px;font:500 14px var(--mono);white-space:nowrap;overflow:auto;scrollbar-width:none}
+.install code::-webkit-scrollbar{display:none}
+.install code::before{content:'$ ';color:var(--dust)}
+.install button{flex:none;padding:0 20px;background:var(--bone);color:var(--ink);border:0;font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.hero-img{grid-column:6/13;grid-row:2;align-self:end;margin-right:calc(var(--gut) * -1);margin-top:40px;pointer-events:none;position:relative}
+.hero-img img{width:100%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18%);mask-image:linear-gradient(90deg,transparent 0,#000 18%)}
+.hero-foot{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);position:relative;z-index:2;background:var(--ink)}
+.hero-foot div{padding:18px 0 22px;border-right:1px solid var(--line);padding-left:16px}
+.hero-foot div:first-child{padding-left:0}
+.hero-foot div:last-child{border-right:0}
+.hero-foot b{display:block;font:500 clamp(28px,3vw,44px)/1 var(--sans);letter-spacing:-.03em}
+.hero-foot span{color:var(--ash)}
+
+/* ---------- section heads */
+.head{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut);padding:clamp(90px,12vw,170px) 0 clamp(36px,5vw,64px);border-top:1px solid var(--line)}
+.head .no{grid-column:1/3;color:var(--dust);padding-top:12px}
+.head h2{grid-column:3/11;font:500 clamp(40px,5.6vw,92px)/.92 var(--sans);letter-spacing:-.045em}
+.head p{grid-column:3/9;margin-top:26px;color:#c4c2bc;font-size:clamp(16px,1.25vw,19px)}
+
+/* ---------- manifesto */
+.manifesto{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut);padding:clamp(80px,10vw,150px) 0;border-top:1px solid var(--line)}
+.manifesto p{grid-column:3/12;font:400 clamp(26px,3.3vw,54px)/1.12 var(--sans);letter-spacing:-.03em}
+.manifesto p em{font-style:normal;color:var(--dust)}
+.manifesto .towers{grid-column:1/-1;margin-top:clamp(50px,7vw,100px);height:clamp(160px,22vw,340px);background:url(assets/towers.jpg) center 70%/cover;filter:contrast(1.1)}
+
+/* ---------- loop: stepped concrete */
+.loop{display:grid;grid-template-columns:repeat(9,1fr);align-items:end;gap:0;border-bottom:1px solid var(--line)}
+.step{position:relative;border-left:1px solid var(--ink);display:flex;flex-direction:column;justify-content:flex-end}
+.step .slab{background:url(assets/wall.jpg) 0 0/420px auto;filter:grayscale(1) brightness(.78) contrast(1.15);transition:filter .35s}
+.step:hover .slab{filter:grayscale(1) brightness(1.05) contrast(1.15)}
+.step .n{position:absolute;top:12px;left:12px;color:#111;font:500 11px var(--mono);mix-blend-mode:normal;background:var(--bone);padding:2px 6px}
+.step .slab{height:var(--h)}
+.loop-legend{display:grid;grid-template-columns:repeat(9,1fr)}
+.loop-legend div{padding:18px 14px 0 12px;border-left:1px solid var(--line)}
+.loop-legend div:first-child{border-left:0;padding-left:0}
+.loop-legend b{display:block;font:500 17px/1.1 var(--sans);letter-spacing:-.01em;margin-bottom:8px}
+.loop-legend p{font-size:13.5px;line-height:1.45;color:var(--ash)}
+
+/* ---------- gates */
+.gates{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut)}
+.held{grid-column:1/8;border-top:1px solid var(--line)}
+.held li{list-style:none;display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:15px 0;border-bottom:1px solid var(--line)}
+.held code{font:500 clamp(15px,1.5vw,22px) var(--mono);color:var(--bone);overflow-wrap:anywhere}
+.held span{flex:none;color:var(--dust)}
+.held li:hover code{text-decoration:line-through;text-decoration-thickness:2px}
+.gate-side{grid-column:9/13;display:flex;flex-direction:column;gap:22px}
+.card{border:1px solid var(--line2);padding:24px;background:rgba(10,10,10,.6)}
+.card h3{font:500 22px/1.15 var(--sans);letter-spacing:-.02em;margin:10px 0 10px}
+.card p{color:var(--ash);font-size:15px}
+.card code{font:500 13px var(--mono);color:var(--bone)}
+
+/* ---------- wake work sleep */
+.wws{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gut)}
+.mono-lith{position:relative;min-height:clamp(420px,52vw,720px);display:flex;flex-direction:column;justify-content:flex-end;padding:28px;overflow:hidden;border:1px solid var(--line)}
+.mono-lith::before{content:'';position:absolute;inset:0;background:var(--img) var(--pos,center)/cover;filter:grayscale(1) contrast(1.15) brightness(.55);transition:transform 1.2s cubic-bezier(.2,.7,.2,1),filter .6s}
+.mono-lith::after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(10,10,10,.92))}
+.mono-lith:hover::before{transform:scale(1.04);filter:grayscale(1) contrast(1.15) brightness(.7)}
+.mono-lith > *{position:relative;z-index:1}
+.mono-lith h3{font:500 clamp(48px,6vw,96px)/.9 var(--sans);letter-spacing:-.05em;margin:14px 0 16px}
+.mono-lith p{color:#cfcdc7;font-size:15.5px;max-width:34ch}
+.mono-lith .mono{color:var(--ash)}
+
+/* ---------- surfaces / cli */
+.surfaces{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut);row-gap:var(--gut)}
+.term{grid-column:1/8;border:1px solid var(--line2);background:#070707}
+.term .bar{display:flex;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);color:var(--dust)}
+.term table{width:100%;border-collapse:collapse}
+.term td{padding:11px 16px;border-bottom:1px solid #191918;vertical-align:top;font-size:14px}
+.term tr:last-child td{border-bottom:0}
+.term td:first-child{font:500 13px var(--mono);color:var(--bone);white-space:nowrap;width:1%}
+.term td:last-child{color:var(--ash)}
+.surf{grid-column:8/13;display:flex;flex-direction:column;gap:var(--gut)}
+
+/* ---------- agents & trackers */
+.big-list{border-top:1px solid var(--line)}
+.big-list .row{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut);align-items:baseline;padding:20px 0;border-bottom:1px solid var(--line);transition:background .25s}
+.big-list .row:hover{background:#0f0f0f}
+.big-list .k{grid-column:1/3;color:var(--dust)}
+.big-list .v{grid-column:3/9;font:500 clamp(32px,4.4vw,72px)/1 var(--sans);letter-spacing:-.045em}
+.big-list .d{grid-column:9/13;color:var(--ash);font-size:15px}
+
+/* ---------- objectives & jobs */
+.duo{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut);row-gap:var(--gut)}
+.duo .card{grid-column:span 6;padding:32px}
+.duo pre{margin-top:18px;padding:16px;background:#070707;border:1px solid var(--line);font:13px/1.6 var(--mono);color:#cfcdc7;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ---------- local */
+.local{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut);row-gap:var(--gut);align-items:start}
+.tree{grid-column:1/7;border:1px solid var(--line2);padding:26px;font:14px/1.9 var(--mono);color:#cfcdc7;background:#070707;white-space:pre;overflow:auto}
+.tree em{font-style:normal;color:var(--dust)}
+.facts{grid-column:7/13;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.facts div{padding:22px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.facts b{display:block;font:500 22px/1.1 var(--sans);letter-spacing:-.02em;margin-bottom:8px}
+.facts p{color:var(--ash);font-size:14.5px}
+
+/* ---------- open: stats + feedback */
+.open{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut);row-gap:var(--gut)}
+.stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stats div{padding:26px 18px;border-right:1px solid var(--line)}
+.stats div:first-child{padding-left:0}.stats div:last-child{border-right:0}
+.stats b{display:block;font:500 clamp(40px,5vw,80px)/1 var(--sans);letter-spacing:-.05em;margin-bottom:6px}
+.stats span{color:var(--ash)}
+.commits{grid-column:1/7}
+.commits a{display:grid;grid-template-columns:auto 1fr auto;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.commits a:hover{color:#fff}
+.commits code{font:12px var(--mono);color:var(--dust);padding-top:2px}
+.commits time{font:12px var(--mono);color:var(--dust);padding-top:2px}
+.fb{grid-column:7/13}
+.open:has(#commitsBox[hidden]) .fb{grid-column:3/11}
+.fb form{display:grid;gap:10px;margin-bottom:18px}
+.fb textarea,.fb input{width:100%;background:#070707;border:1px solid var(--line2);color:var(--bone);font:15px var(--sans);padding:14px;resize:vertical}
+.fb textarea{min-height:96px}
+.fb textarea:focus,.fb input:focus{outline:none;border-color:var(--bone)}
+.fb .row{display:flex;gap:10px}
+.fb button,.btn{background:var(--bone);color:var(--ink);border:0;padding:14px 20px;font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;flex:none}
+.fb .msg{color:var(--ash);font-size:13px;min-height:18px}
+.fb ul{list-style:none;border-top:1px solid var(--line)}
+.fb li{display:grid;grid-template-columns:52px 1fr;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.fb li button{background:none;border:1px solid var(--line2);color:var(--bone);padding:6px 0;font:500 12px var(--mono);cursor:pointer;height:fit-content}
+.fb li button:hover{border-color:var(--bone)}
+.fb li p{font-size:15px;overflow-wrap:anywhere}
+.fb li small{display:block;color:var(--dust);font:11px var(--mono);margin-top:5px}
+.empty{color:var(--dust);padding:18px 0}
+
+/* ---------- faq */
+.faq{border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut);padding:24px 0;align-items:baseline}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary .mono{grid-column:1/3;color:var(--dust)}
+.faq summary b{grid-column:3/12;font:500 clamp(20px,2vw,30px)/1.15 var(--sans);letter-spacing:-.02em}
+.faq summary i{grid-column:12/13;justify-self:end;font-style:normal;font:300 28px/1 var(--sans);transition:transform .3s}
+.faq details[open] summary i{transform:rotate(45deg)}
+.faq .a{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut);padding:0 0 28px}
+.faq .a p{grid-column:3/10;color:#c4c2bc;font-size:16.5px}
+.faq .a code{font:14px var(--mono);color:var(--bone)}
+
+/* ---------- about / end */
+.about{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut);row-gap:var(--gut);padding-bottom:clamp(70px,9vw,130px)}
+.about p{grid-column:3/9;font-size:clamp(18px,1.5vw,23px);line-height:1.45;color:#d6d4ce}
+.about p + p{margin-top:0}
+.end{position:relative;min-height:80svh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;border-top:1px solid var(--line)}
+.end .bg{position:absolute;inset:0;background:url(assets/hero.jpg) 60% 30%/cover;filter:grayscale(1) contrast(1.15) brightness(.6)}
+.end .bg::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(10,10,10,.2),rgba(10,10,10,.95))}
+.end .in{position:relative;padding:0 var(--gut) clamp(40px,6vw,80px)}
+.end h2{font:500 clamp(56px,11vw,200px)/.85 var(--sans);letter-spacing:-.06em;margin-bottom:36px}
+.end .steps{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line2)}
+.end .steps div{padding:16px 16px 0 0;border-right:1px solid var(--line2);margin-right:16px}
+.end .steps div:last-child{border-right:0}
+.end .steps code{display:block;font:500 15px var(--mono);margin-top:8px;overflow-wrap:anywhere}
+.end .steps .mono{color:var(--dust)}
+footer{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding:24px var(--gut);border-top:1px solid var(--line);color:var(--dust)}
+footer .brand img{width:26px}
+footer .brand b{font-size:14px}
+footer a:hover{color:var(--bone)}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+
+/* ---------- tablet */
+@media (max-width:1100px){
+  .hero-copy{grid-column:1/-1;grid-row:2}
+  .hero-img{grid-column:1/-1;grid-row:3;margin-left:calc(var(--gut) * -1)}
+  .hero-img img{-webkit-mask-image:none;mask-image:none}
+  .loop{grid-template-columns:repeat(9,1fr)}
+  .loop-legend{grid-template-columns:repeat(3,1fr);row-gap:22px}
+  .loop-legend div:nth-child(3n+1){border-left:0;padding-left:0}
+  .held{grid-column:1/-1}.gate-side{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;margin-top:var(--gut)}
+  .term,.surf{grid-column:1/-1}.surf{display:grid;grid-template-columns:1fr 1fr}
+  .big-list .v{grid-column:3/13}.big-list .d{grid-column:3/13;margin-top:8px}
+  .tree,.facts{grid-column:1/-1}
+  .commits,.fb,.open:has(#commitsBox[hidden]) .fb{grid-column:1/-1}
+  .head h2{grid-column:3/13}.head p{grid-column:3/12}
+  .about p{grid-column:3/12}
+  .faq .a p{grid-column:3/12}
+}
+/* ---------- phone */
+@media (max-width:720px){
+  nav.links{display:none}
+  .brand{margin-right:auto}
+  .hero{padding-top:82px}
+  .hero h1{margin-top:28px}
+  .hero-copy{grid-column:1/-1}
+  .install code{font-size:12.5px;padding:14px}
+  .install button{padding:0 14px}
+  .hero-img{margin-top:30px}
+  .hero-foot{grid-template-columns:1fr 1fr}
+  .hero-foot div:nth-child(2){border-right:0}
+  .hero-foot div:nth-child(3){padding-left:0;border-top:1px solid var(--line)}
+  .hero-foot div:nth-child(4){border-top:1px solid var(--line)}
+  .head .no{grid-column:1/-1;padding:0 0 16px}
+  .head h2,.head p{grid-column:1/-1}
+  .manifesto p{grid-column:1/-1}
+  .loop{grid-template-columns:repeat(9,1fr)}
+  .step .n{display:none}
+  .loop-legend{grid-template-columns:1fr}
+  .loop-legend div{border-left:0;padding:16px 0;border-bottom:1px solid var(--line)}
+  .loop-legend b::before{content:attr(data-n) '  ';font:500 11px var(--mono);color:var(--dust)}
+  .held li{flex-direction:column;gap:4px}
+  .gate-side,.surf{grid-template-columns:1fr;display:flex}
+  .wws{grid-template-columns:1fr}
+  .mono-lith{min-height:380px}
+  .term td{display:block;width:auto;padding:6px 14px}
+  .term table,.term tbody{display:block}
+  .term td:first-child{padding-top:14px;white-space:normal;overflow-wrap:anywhere;width:auto}
+  .term td:last-child{padding-bottom:14px}
+  .term tr{display:block;border-bottom:1px solid #191918}
+  .term td{border-bottom:0}
+  .big-list .k{grid-column:1/-1;margin-bottom:6px}.big-list .v,.big-list .d{grid-column:1/-1}
+  .duo .card{grid-column:1/-1;padding:24px}
+  .tree{font-size:12px;padding:18px;white-space:pre-wrap}
+  .tree em{display:block;padding-left:2ch;margin-top:-4px}
+  .facts{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  .stats div:nth-child(2){border-right:0}
+  .stats div:nth-child(3){padding-left:0;border-top:1px solid var(--line)}
+  .stats div:nth-child(4){border-top:1px solid var(--line)}
+  .fb .row{flex-direction:column}
+  .open:has(#commitsBox[hidden]) .fb{grid-column:1/-1}
+  .faq summary .mono{grid-column:1/-1;margin-bottom:8px}
+  .faq summary b{grid-column:1/12}
+  .faq .a p{grid-column:1/-1}
+  .about p{grid-column:1/-1}
+  .end .steps{grid-template-columns:1fr}
+  .end .steps div{border-right:0;border-bottom:1px solid var(--line2);margin:0;padding:14px 0}
+}
+</style>
+</head>
+<body>
+<div class="cols" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<canvas id="grain" aria-hidden="true"></canvas>
+
+<header>
+  <a class="brand" href="#top" aria-label="MIRMO home"><img src="assets/mark.png" alt=""><b>MIRMO</b></a>
+  <nav class="links mono">
+    <a href="#loop">Loop</a><a href="#gates">Gates</a><a href="#cli">CLI</a><a href="#open">Open</a><a href="#faq">FAQ</a>
+  </nav>
+  <a class="xbtn" id="xlink" href="https://x.com" target="_blank" rel="noopener" aria-label="MIRMO on X"><svg viewBox="0 0 24 24"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.1l-4.8-6.3L6.6 22H3.5l7.3-8.3L1 2h6.3l4.3 5.7L18.9 2Zm-1.1 18.2h1.7L6.3 3.7H4.5l13.3 16.5Z"/></svg></a>
+</header>
+
+<main id="top">
+<!-- HERO -->
+<section class="hero wrap">
+  <div class="ca mono" id="ca">
+    <span class="tag">$MIRMO</span>
+    <code id="caText">Robinhood Chain</code>
+    <button type="button" id="caCopy" aria-label="Copy contract address" hidden><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/></svg></button>
+  </div>
+  <div class="hero-main">
+    <h1><span>Ticket in.</span><span class="dim">Reviewed PR out.</span></h1>
+    <div class="hero-copy">
+    <p class="lede">MIRMO is a local workspace that drives coding agents through the whole loop: it reads the ticket, plans, codes on its own branch, runs your tests, opens the pull request and reviews it. Anything destructive waits for you.</p>
+    <div class="install"><code id="installCmd">npm install -g mirmo</code><button type="button" data-copy="#installCmd">Copy</button></div>
+    </div>
+    <div class="hero-img"><img src="assets/hero.jpg" alt="Raw concrete building against a black sky" width="860" height="380"></div>
+  </div>
+  <div class="hero-foot mono">
+    <div><b>9</b><span>stages, checkpointed</span></div>
+    <div><b>4</b><span>agents: Claude, Codex, Gemini, Ollama</span></div>
+    <div><b>3</b><span>trackers: Linear, Jira, GitHub</span></div>
+    <div><b>0</b><span>cloud, accounts, telemetry</span></div>
+  </div>
+</section>
+
+<!-- MANIFESTO -->
+<section class="wrap">
+  <div class="manifesto">
+    <p class="rv">Every agent starts from nothing. You re-explain the ticket, babysit the terminal, copy the diff, write the PR. <em>MIRMO keeps the thread.</em> One loop, one window, and a hard stop in front of anything you cannot undo.</p>
+    <div class="towers rv" role="img" aria-label="Concrete towers"></div>
+  </div>
+</section>
+
+<!-- 01 LOOP -->
+<section class="wrap" id="loop">
+  <div class="head">
+    <span class="no mono">01 / The loop</span>
+    <h2 class="rv">Nine stages. Each one a checkpoint.</h2>
+    <p class="rv">Every task walks the same path. Every stage writes its state to SQLite, so a task survives a closed laptop and resumes exactly where it stopped.</p>
+  </div>
+  <div class="loop rv" aria-hidden="true">
+    <div class="step"><span class="n">01</span><div class="slab" style="--h:90px;background-position:0 0"></div></div>
+    <div class="step"><span class="n">02</span><div class="slab" style="--h:130px;background-position:-60px -40px"></div></div>
+    <div class="step"><span class="n">03</span><div class="slab" style="--h:250px;background-position:-120px -10px"></div></div>
+    <div class="step"><span class="n">04</span><div class="slab" style="--h:180px;background-position:-200px -80px"></div></div>
+    <div class="step"><span class="n">05</span><div class="slab" style="--h:150px;background-position:-260px -30px"></div></div>
+    <div class="step"><span class="n">06</span><div class="slab" style="--h:210px;background-position:-40px -120px"></div></div>
+    <div class="step"><span class="n">07</span><div class="slab" style="--h:330px;background-position:-150px -60px"></div></div>
+    <div class="step"><span class="n">08</span><div class="slab" style="--h:270px;background-position:-90px -150px"></div></div>
+    <div class="step"><span class="n">09</span><div class="slab" style="--h:120px;background-position:-300px -20px"></div></div>
+  </div>
+  <div class="loop-legend">
+    <div><b data-n="01">Prepare</b><p>Loads the ticket and its comments, cuts a fresh branch in its own git worktree.</p></div>
+    <div><b data-n="02">Plan</b><p>The agent reads the code and writes a plan. Optional gate: approve it first.</p></div>
+    <div><b data-n="03">Code</b><p>Edits on the task branch only. Your main branch is never touched.</p></div>
+    <div><b data-n="04">Test</b><p>Runs your test command. On failure the agent gets the output and fixes it.</p></div>
+    <div><b data-n="05">Commit</b><p>One clean commit, titled after the ticket.</p></div>
+    <div><b data-n="06">Push</b><p>Pushes the branch. Optional gate before anything leaves your machine.</p></div>
+    <div><b data-n="07">PR</b><p>Opens a draft pull request with summary, plan, checks and the ticket link.</p></div>
+    <div><b data-n="08">Review</b><p>A second agent reads the diff and posts real findings on the PR.</p></div>
+    <div><b data-n="09">Report</b><p>Comments the PR link on the ticket and moves it to In Review.</p></div>
+  </div>
+</section>
+
+<!-- 02 GATES -->
+<section class="wrap" id="gates">
+  <div class="head">
+    <span class="no mono">02 / Gates</span>
+    <h2 class="rv">Nothing irreversible without a yes.</h2>
+    <p class="rv">Every shell command an agent wants to run passes through MIRMO first. Safe ones go straight through. These stop the agent cold until you decide.</p>
+  </div>
+  <div class="gates">
+    <ul class="held rv">
+      <li><code>rm -rf ./build</code><span class="mono">recursive delete</span></li>
+      <li><code>git push --force</code><span class="mono">force push</span></li>
+      <li><code>git push origin main</code><span class="mono">protected branch</span></li>
+      <li><code>git reset --hard</code><span class="mono">hard reset</span></li>
+      <li><code>DROP TABLE users</code><span class="mono">schema drop</span></li>
+      <li><code>prisma migrate reset</code><span class="mono">database reset</span></li>
+      <li><code>terraform destroy</code><span class="mono">infra destroy</span></li>
+      <li><code>curl x.sh | bash</code><span class="mono">pipe to shell</span></li>
+      <li><code>npm publish</code><span class="mono">publish package</span></li>
+      <li><code>sudo …</code><span class="mono">sudo</span></li>
+    </ul>
+    <div class="gate-side">
+      <div class="card rv"><span class="mono" style="color:var(--dust)">Deny with a note</span><h3>Say no, say why.</h3><p>Deny a command or a plan with a sentence. The agent reads it and finds another way.</p></div>
+      <div class="card rv"><span class="mono" style="color:var(--dust)">Stage gates</span><h3>Approve the plan. Approve the push.</h3><p><code>mirmo gate on plan</code> and <code>mirmo gate on push</code> pause the task between stages. It sleeps until you answer, in the terminal or on the board.</p></div>
+      <div class="card rv"><span class="mono" style="color:var(--dust)">Your rules</span><h3>Add your own.</h3><p><code>mirmo config rule "&lt;regex&gt;"</code> holds any command that matches.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 WAKE WORK SLEEP -->
+<section class="wrap" id="resume">
+  <div class="head">
+    <span class="no mono">03 / Resume</span>
+    <h2 class="rv">Close the laptop. Pick it up tomorrow.</h2>
+  </div>
+  <div class="wws">
+    <article class="mono-lith rv" style="--img:url(assets/monolith.jpg);--pos:50% 40%"><span class="mono">01 / Wake</span><h3>Wake</h3><p>Loads the last checkpoint and the agent session. Claude Code and Codex resume the same conversation, no context rebuild.</p></article>
+    <article class="mono-lith rv" style="--img:url(assets/hero.jpg);--pos:62% 60%"><span class="mono">02 / Work</span><h3>Work</h3><p>Commands, edits, tests. Every gate holds the agent in place until you answer, and every step lands in the task log.</p></article>
+    <article class="mono-lith rv" style="--img:url(assets/towers.jpg);--pos:35% 80%"><span class="mono">03 / Sleep</span><h3>Sleep</h3><p>State is written, the task yields. Stop the runner mid-task: next start, it is back in the queue at the same stage.</p></article>
+  </div>
+</section>
+
+<!-- 04 CLI -->
+<section class="wrap" id="cli">
+  <div class="head">
+    <span class="no mono">04 / Surfaces</span>
+    <h2 class="rv">Start in the terminal. Steer from the board.</h2>
+  </div>
+  <div class="surfaces">
+    <div class="term rv">
+      <div class="bar mono"><span>mirmo</span><span>cli reference</span></div>
+      <table>
+        <tr><td>mirmo init</td><td>Register the repo: agent, base branch, test command, tracker.</td></tr>
+        <tr><td>mirmo run "&lt;goal&gt;"</td><td>New task. Plan, code, test, commit, PR, review.</td></tr>
+        <tr><td>mirmo run --ticket ENG-42</td><td>Start from a Linear, Jira or GitHub ticket, or its URL.</td></tr>
+        <tr><td>mirmo gates</td><td>Everything waiting for you.</td></tr>
+        <tr><td>mirmo approve &lt;id&gt;</td><td>Let it through. <code>deny &lt;id&gt; --note</code> to send it back.</td></tr>
+        <tr><td>mirmo review 128 --post</td><td>First-pass review of any PR, posted as a comment.</td></tr>
+        <tr><td>mirmo claude -p "…"</td><td>One-shot question to any agent, read-only. Aliases c x g o.</td></tr>
+        <tr><td>mirmo job add "@nightly" "…"</td><td>Scheduled work. Each run is a normal gated task.</td></tr>
+        <tr><td>mirmo goal add "…" --every 6h</td><td>An objective with its own worker.</td></tr>
+        <tr><td>mirmo board</td><td>Runner plus the local board on 127.0.0.1.</td></tr>
+        <tr><td>mirmo doctor</td><td>Checks agents, git, gh, trackers.</td></tr>
+      </table>
+    </div>
+    <div class="surf">
+      <div class="card rv"><span class="mono" style="color:var(--dust)">Board</span><h3>Every task, live.</h3><p>Streaming logs, approvals, ticket inbox, scheduled jobs, objectives, read-only chat with any agent. Local only: it refuses any host that is not your machine.</p></div>
+      <div class="card rv"><span class="mono" style="color:var(--dust)">Parallel</span><h3>More than one at a time.</h3><p>The runner works several tasks side by side, each in its own worktree. Set the limit with <code>mirmo config set maxParallel 3</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 AGENTS / TRACKERS -->
+<section class="wrap" id="agents">
+  <div class="head">
+    <span class="no mono">05 / Plug in</span>
+    <h2 class="rv">The agent you pay for. The tracker you live in.</h2>
+  </div>
+  <div class="big-list">
+    <div class="row rv"><span class="k mono">Agent</span><span class="v">Claude Code</span><span class="d">Hooks hold every shell command at the gate. Sessions resume across sleeps.</span></div>
+    <div class="row rv"><span class="k mono">Agent</span><span class="v">Codex CLI</span><span class="d">Runs sandboxed: no network, writes only inside the task worktree.</span></div>
+    <div class="row rv"><span class="k mono">Agent</span><span class="v">Gemini CLI</span><span class="d">Headless, edits approved, shell commands refused.</span></div>
+    <div class="row rv"><span class="k mono">Agent</span><span class="v">Ollama</span><span class="d">Any local model, offline. MIRMO drives the tools itself and gates every command.</span></div>
+    <div class="row rv"><span class="k mono">Tracker</span><span class="v">Linear</span><span class="d">Personal API key. Reads issues and comments, posts back, moves to In Review.</span></div>
+    <div class="row rv"><span class="k mono">Tracker</span><span class="v">Jira Cloud</span><span class="d">Email and API token. JQL search, comments, transitions.</span></div>
+    <div class="row rv"><span class="k mono">Tracker</span><span class="v">GitHub Issues</span><span class="d">Through your own gh login. PRs close the issue on merge.</span></div>
+  </div>
+</section>
+
+<!-- 06 OBJECTIVES / JOBS -->
+<section class="wrap" id="objectives">
+  <div class="head">
+    <span class="no mono">06 / Beyond one ticket</span>
+    <h2 class="rv">Objectives that keep moving. Chores that do themselves.</h2>
+  </div>
+  <div class="duo">
+    <div class="card rv"><span class="mono" style="color:var(--dust)">Objectives</span><h3>Observe. Decide. Act. Leave a receipt.</h3><p>Give MIRMO a goal bigger than a ticket. On its cadence a worker reads the attached tasks and recent commits, rates the health, and opens at most one new task. Each check is stored as a receipt you can audit.</p>
+<pre>mirmo goal add "Cut /search p95 under 200 ms" --every 6h
+mirmo goal log &lt;id&gt;
+
+{ "health": "on-track | at-risk | off-track",
+  "observe": "...", "decide": "...",
+  "act": { "type": "none | task" } }</pre></div>
+    <div class="card rv"><span class="mono" style="color:var(--dust)">Scheduled jobs</span><h3>Cron for agents.</h3><p>Dependency bumps, nightly test reruns, changelog drafts. Standard cron or @hourly, @daily, @nightly, @weekly. Every run is a full task: same branch isolation, same gates, same PR.</p>
+<pre>mirmo job add "@nightly" "Bump minor deps, run tests, open a PR"
+mirmo job add "0 9 * * mon" "Triage new issues and label them"
+mirmo job list</pre></div>
+  </div>
+</section>
+
+<!-- 07 LOCAL -->
+<section class="wrap" id="local">
+  <div class="head">
+    <span class="no mono">07 / Local-first</span>
+    <h2 class="rv">Your laptop is the runtime.</h2>
+    <p class="rv">No backend, no account, no telemetry. State lives in one folder on your machine. Your code only goes where your agent and your git remote already send it.</p>
+  </div>
+  <div class="local">
+<div class="tree rv">~/.mirmo/
+├── config.json        <em>trackers, defaults · mode 600</em>
+├── runtime/
+│   ├── state.db       <em>sqlite, wal: tasks, checkpoints, gates</em>
+│   └── daemon.pid
+├── worktrees/
+│   └── &lt;project&gt;/&lt;task&gt;  <em>one branch per task</em>
+└── logs/</div>
+    <div class="facts">
+      <div class="rv"><b>Node 22.13+</b><p>Zero dependencies. Built-in SQLite, built-in HTTP.</p></div>
+      <div class="rv"><b>127.0.0.1</b><p>The board binds to localhost and rejects foreign hosts and unsigned writes.</p></div>
+      <div class="rv"><b>Worktrees</b><p>Agents never check out or push to main. Merging stays yours.</p></div>
+      <div class="rv"><b>MIT</b><p>Read it, fork it, ship it.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 OPEN -->
+<section class="wrap" id="open">
+  <div class="head">
+    <span class="no mono">08 / In the open</span>
+    <h2 class="rv">Every commit is a receipt.</h2>
+  </div>
+  <div class="open">
+    <div class="stats rv" id="stats" hidden>
+      <div><b id="sCommits">0</b><span class="mono">commits, 7 days</span></div>
+      <div><b id="sPrs">0</b><span class="mono">PRs merged, 7 days</span></div>
+      <div><b id="sStars">0</b><span class="mono">GitHub stars</span></div>
+      <div><b id="sForks">0</b><span class="mono">forks</span></div>
+    </div>
+    <div class="commits rv" id="commitsBox" hidden>
+      <p class="mono" style="color:var(--dust);margin-bottom:8px">Latest commits</p>
+      <div id="commits"></div>
+    </div>
+    <div class="fb rv" id="feedback">
+      <p class="mono" style="color:var(--dust);margin-bottom:12px">Feedback board</p>
+      <form id="fbForm">
+        <textarea id="fbText" maxlength="600" placeholder="What should MIRMO do next?" required></textarea>
+        <div class="row"><input id="fbHandle" maxlength="30" placeholder="@handle (optional)"><button type="submit">Post</button></div>
+        <span class="msg" id="fbMsg"></span>
+      </form>
+      <ul id="fbList"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="wrap" id="faq">
+  <div class="head">
+    <span class="no mono">09 / FAQ</span>
+    <h2 class="rv">Questions.</h2>
+  </div>
+  <div class="faq">
+    <details><summary><span class="mono">01</span><b>What do I need to run it?</b><i>+</i></summary><div class="a"><p>Node.js 22.13 or newer, git, and at least one agent: Claude Code, Codex CLI, Gemini CLI, or Ollama running locally. For pushes and pull requests, log in once with <code>gh auth login</code>. Then <code>mirmo init</code> inside any repo.</p></div></details>
+    <details><summary><span class="mono">02</span><b>Does it work without GitHub?</b><i>+</i></summary><div class="a"><p>Yes. With no remote, the task stops after review and the work stays on a local branch you can inspect, merge or delete.</p></div></details>
+    <details><summary><span class="mono">03</span><b>Can an agent break my main branch?</b><i>+</i></summary><div class="a"><p>Each task lives in its own git worktree on its own branch. Pushing to main, merging, force pushes and hard resets are all held for your approval.</p></div></details>
+    <details><summary><span class="mono">04</span><b>What happens if I close my laptop mid-task?</b><i>+</i></summary><div class="a"><p>The last checkpoint is already on disk. Next time the runner starts, the task goes back in the queue at the same stage, and resumable agents continue the same session.</p></div></details>
+    <details><summary><span class="mono">05</span><b>What does it cost?</b><i>+</i></summary><div class="a"><p>MIRMO is free and MIT licensed. You bring your own agent, so model usage is billed by your provider. The board shows agent spend per task when the provider reports it.</p></div></details>
+    <details><summary><span class="mono">06</span><b>Where are my API keys stored?</b><i>+</i></summary><div class="a"><p>In <code>~/.mirmo/config.json</code> on your machine, readable only by your user. Nothing is sent anywhere except to the tracker the key belongs to.</p></div></details>
+    <details><summary><span class="mono">07</span><b>What is $MIRMO?</b><i>+</i></summary><div class="a"><p>The community token of the project on Robinhood Chain. The tool itself needs no token and no wallet.</p></div></details>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="wrap" id="about">
+  <div class="head">
+    <span class="no mono">10 / About</span>
+    <h2 class="rv">Built like concrete.</h2>
+  </div>
+  <div class="about">
+    <p class="rv">Agents got good at writing code. The work around the code stayed manual: tickets, branches, tests, PRs, reviews, follow-ups. MIRMO is the structure around the agent. Plain, exposed, load-bearing. Every stage is visible, every action leaves a trace, and the decisions that matter stay with a human.</p>
+  </div>
+</section>
+
+<section class="end">
+  <div class="bg"></div>
+  <div class="in">
+    <h2 class="rv">Three commands.</h2>
+    <div class="steps">
+      <div><span class="mono">01 / install</span><code id="installCmd2">npm install -g mirmo</code></div>
+      <div><span class="mono">02 / inside your repo</span><code>mirmo init</code></div>
+      <div><span class="mono">03 / go</span><code>mirmo run --ticket ENG-42</code></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="mono">
+  <a class="brand" href="#top"><img src="assets/mark.png" alt=""><b>MIRMO</b></a>
+  <span>MIT · local-first · $MIRMO on Robinhood Chain</span>
+  <span><a id="ghlink" href="#" target="_blank" rel="noopener">GitHub</a><span id="ghsep"> · </span><a id="xlink2" href="https://x.com" target="_blank" rel="noopener">X</a></span>
+</footer>
+
+<script>
+/* ===== launch config: the only lines to edit ===== */
+const CONFIG = {
+  ca: '',                 // contract address, also served by /api/ca
+  x: 'https://x.com/usemirmo',     // project X account
+  repo: 'MirmoRun/mirmo'                // GitHub owner/repo, e.g. mirmodev/mirmo
+};
+/* ================================================ */
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// links + install command
+$('#xlink').href = $('#xlink2').href = CONFIG.x;
+if (CONFIG.repo) {
+  const cmd = `npm install -g github:${CONFIG.repo}`;
+  $('#installCmd').textContent = $('#installCmd2').textContent = cmd;
+  $('#ghlink').href = `https://github.com/${CONFIG.repo}`;
+} else { $('#ghlink').remove(); $('#ghsep').remove(); }
+
+// CA
+function setCA(ca) {
+  if (!ca) return;
+  $('#caText').textContent = ca;
+  $('#caCopy').hidden = false;
+}
+setCA(CONFIG.ca);
+fetch('/api/ca').then((r) => r.json()).then((d) => setCA(d.ca)).catch(() => {});
+$('#caCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('#caText').textContent); } catch {}
+  $('#ca').classList.add('copied'); setTimeout(() => $('#ca').classList.remove('copied'), 1200);
+};
+document.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => {
+  try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); } catch {}
+  const t = b.textContent; b.textContent = 'Copied'; setTimeout(() => b.textContent = t, 1200);
+});
+
+// live repo stats (real GitHub data through the Worker)
+fetch('/api/stats').then((r) => r.ok ? r.json() : null).then((s) => {
+  if (!s || s.error) return;
+  $('#sCommits').textContent = s.commits7d; $('#sPrs').textContent = s.prs7d;
+  $('#sStars').textContent = s.stars; $('#sForks').textContent = s.forks;
+  $('#stats').hidden = false;
+  if (s.recent?.length) {
+    $('#commits').innerHTML = s.recent.map((c) => `<a href="${esc(c.url)}" target="_blank" rel="noopener"><code>${esc(c.sha)}</code><span>${esc(c.msg)}</span><time>${ago(Date.parse(c.at))}</time></a>`).join('');
+    $('#commitsBox').hidden = false;
+  }
+}).catch(() => {});
+function ago(t) { const s = (Date.now() - t) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + 'm' : s < 86400 ? Math.round(s / 3600) + 'h' : Math.round(s / 86400) + 'd'; }
+
+// feedback board
+async function loadFb() {
+  try {
+    const list = await (await fetch('/api/feedback')).json();
+    $('#fbList').innerHTML = list.length ? list.slice(0, 30).map((f) => `<li><button data-v="${esc(f.id)}">▲ ${f.votes}</button><div><p>${esc(f.text)}</p><small>${f.handle ? esc(f.handle) + ' · ' : ''}${ago(f.at)} ago</small></div></li>`).join('') : '<li class="empty" style="display:block">Be the first to ask for something.</li>';
+  } catch { $('#fbList').innerHTML = ''; }
+}
+loadFb();
+$('#fbForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: $('#fbText').value, handle: $('#fbHandle').value }) });
+  const d = await r.json().catch(() => ({}));
+  $('#fbMsg').textContent = r.ok ? 'Posted.' : (d.error || 'Try again.');
+  if (r.ok) { $('#fbText').value = ''; loadFb(); }
+};
+$('#fbList').onclick = async (e) => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  const r = await fetch(`/api/feedback/${b.dataset.v}/vote`, { method: 'POST' });
+  if (r.ok) loadFb(); else { const d = await r.json().catch(() => ({})); $('#fbMsg').textContent = d.error || ''; }
+};
+
+// reveal on scroll
+const io = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
+document.querySelectorAll('.rv').forEach((el) => io.observe(el));
+
+// hero image drifts slower than the page
+const hi = $('.hero-img');
+addEventListener('scroll', () => { if (innerWidth > 720) hi.style.transform = `translateY(${Math.min(scrollY, 900) * 0.18}px)`; }, { passive: true });
+
+// film grain, cheap: one small noise tile redrawn ~12 fps
+const cv = $('#grain'), cx = cv.getContext('2d');
+const tile = document.createElement('canvas'); tile.width = tile.height = 160;
+const tx = tile.getContext('2d'), img = tx.createImageData(160, 160);
+function size() { cv.width = innerWidth; cv.height = innerHeight; }
+size(); addEventListener('resize', size);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function grain() {
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+  tx.putImageData(img, 0, 0);
+  cx.fillStyle = cx.createPattern(tile, 'repeat'); cx.fillRect(0, 0, cv.width, cv.height);
+}
+grain();
+if (!still) { let last = 0; (function loop(t) { if (t - last > 83) { grain(); last = t; } requestAnimationFrame(loop); })(0); }
+</script>
+</body>
+</html>
