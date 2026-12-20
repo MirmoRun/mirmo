@@ -25,12 +25,13 @@ ticket / goal
 | `src/hook.js` | Claude Code PreToolUse hook. Lets safe commands through, opens a gate for the rest. |
 | `src/git.js` | Worktree per task, commit, push, draft PR, PR comments and diffs through `gh`. |
 | `src/trackers/` | Linear, Jira and GitHub: list tickets, read one, comment, move state. `index.js` parses ticket references and URLs. |
+| `src/remote.js` | Opt-in relay sync: publishes waiting gates to mirmo.run and applies decisions signed by $MIRMO holders. |
 | `src/scheduler.js` | Cron parsing, jobs that create tasks, objectives, and the background runner (parallel limit, orphan recovery). |
 | `src/server.js` | Local HTTP board and JSON API, server-sent events for live logs. |
 | `src/db.js` | Tables: projects, tasks, events, checkpoints, gates, jobs, objectives, receipts. |
 | `src/config.js` | `~/.mirmo/config.json` (mode 600). |
 | `board/index.html` | The board UI, one file, no build. |
-| `site/` | mirmo.run: static page plus a Cloudflare Worker (`/api/stats`, `/api/feedback`, `/api/ca`). Not part of the CLI package. |
+| `site/` | mirmo.run: static page plus a Cloudflare Worker (`/api/stats`, `/api/feedback`, `/api/holder`, `/api/relay`, `/api/ca`). Wallet signatures are checked with EIP-191 recovery (`site/src/sig.js`) and balances are read from Robinhood Chain over JSON-RPC. Not part of the CLI package. |
 
 ## Where things live
 
