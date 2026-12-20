@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- Published on npm: `npm install -g @mirmo/cli` (the command stays `mirmo`).
+- Board: branch, checkpoints and spend update live in the task panel; gate lines in the log show the title only, the full detail stays in the approval card.
+- CLI: `show`, `resume`, `stop`, `approve` and `deny` print usage when the id is missing.
+
 ## 1.1.0
 
 - `mirmo remote on | off`: approve or deny gates from your phone through mirmo.run, for wallets holding $MIRMO. When the terminal cannot prompt, foreground runs wait for the phone instead of denying.

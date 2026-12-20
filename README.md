@@ -9,7 +9,7 @@ Coding agents from ticket to reviewed pull request, on your own machine.
 Point an agent at a Linear, Jira or GitHub ticket. MIRMO plans, codes in an isolated git worktree, runs your tests and fixes failures, commits, opens a draft PR, has a second agent review the diff, and reports back on the ticket. Anything destructive waits for you.
 
 ```bash
-npm install -g github:MirmoRun/mirmo
+npm install -g @mirmo/cli      # or run once: npx @mirmo/cli help
 cd your-repo
 mirmo init
 mirmo run --ticket ENG-42      # or: mirmo run "add rate limiting to /login"
