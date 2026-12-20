@@ -129,11 +129,12 @@ const askSecret = (q) => ask(q, '', true);
 const fmtAgo = (ts) => { if (!ts) return '-'; const s = Math.round((Date.now() - ts) / 1000); return s < 60 ? `${s}s` : s < 3600 ? `${Math.round(s / 60)}m` : s < 86400 ? `${Math.round(s / 3600)}h` : `${Math.round(s / 86400)}d`; };
 const color = (st) => ({ done: C.g, failed: C.r, stopped: C.dim, waiting: C.y, running: C.c, queued: C.dim }[st] || ((x) => x))(st);
 const findTask = (k) => {
+  if (!k) throw new Error(`Usage: ${N} show|resume|stop <task>`);
   const t = Tasks.get(k) || Tasks.list({ limit: 1000 }).find((x) => x.id.endsWith(k));
   if (!t) throw new Error(`No task "${k}"`);
   return t;
 };
-const findGate = (k) => Gates.get(k) || Gates.pending().find((g) => g.id.endsWith(k));
+const findGate = (k) => { if (!k) throw new Error(`Usage: ${N} approve|deny <gate>`); return Gates.get(k) || Gates.pending().find((g) => g.id.endsWith(k)); };
 
 // Foreground run: stream the log, ask gate questions right here in the terminal.
 async function foreground(taskId) {

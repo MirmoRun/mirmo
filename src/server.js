@@ -110,7 +110,7 @@ function stream(taskId, after, res) {
   const push = () => {
     for (const e of Events.since(taskId, last, 500)) { last = e.id; res.write(`data: ${JSON.stringify(e)}\n\n`); }
     const t = Tasks.get(taskId);
-    res.write(`event: task\ndata: ${JSON.stringify({ status: t?.status, stage: t?.stage, pr_url: t?.pr_url, gates: Gates.pending(taskId) })}\n\n`);
+    res.write(`event: task\ndata: ${JSON.stringify({ status: t?.status, stage: t?.stage, pr_url: t?.pr_url, branch: t?.branch, cost_usd: t?.cost_usd, checkpoints: Checkpoints.list(taskId).length, gates: Gates.pending(taskId) })}\n\n`);
   };
   push();
   const iv = setInterval(push, 800);
