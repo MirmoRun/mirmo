@@ -45,3 +45,14 @@ ticket / goal
 ## Resume
 
 Every stage ends with a checkpoint row. On start the runner marks tasks whose process died as orphans and puts them back in the queue; `runTask` reads the last checkpoint and continues from the next stage. Claude Code and Codex resume their own session with the stored session id.
+
+## Team mode (v2)
+
+A team task (`kind = 'team'`) runs `prepare → split → spawn → crew → merge → test → commit → push → pr → review → report`.
+
+- **split**: the lead agent runs read-only and returns a JSON list of parts. The list goes through the plan gate; a denial with a note clears the parts and the lead splits again with the note.
+- **spawn**: one child task per part (`kind = 'sub'`, `parent_id` = the team). Children run `prepare → code → test → commit`, each in its own worktree and branch, with their own checkpoints.
+- **crew**: the team claims queued children atomically (`Tasks.claim`) and runs them in a pool sized by `maxParallel`. The daemon's own queue skips children, so only their team runs them. On resume, failed or stopped parts and parts left running by a dead process go back to the queue.
+- **merge**: every child branch is merged into the team branch with `--no-ff`. On conflict the lead agent edits the files, the engine checks that no conflict marker is left, then commits. Leftover markers abort the merge and fail the stage.
+
+From **test** on, a team behaves like a normal task, so one PR and one review cover the whole change.
