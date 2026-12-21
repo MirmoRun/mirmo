@@ -43,3 +43,24 @@ test('windows quoting for .cmd shims', async () => {
   assert.equal(winQuote('a"b'), '"a\\"b"');
   assert.equal(winQuote('x&y'), '"x&y"');
 });
+
+const { parseParts, nextStage } = await import('../src/engine.js');
+
+test('team: parts parsed from agent reply', () => {
+  const reply = 'Here is the plan:\n```json\n[{"title":"API","goal":"Add the route"},{"title":"UI","goal":"Add the page"},{"title":"Docs","goal":"Write it up"}]\n```';
+  const parts = parseParts(reply, 2);
+  assert.equal(parts.length, 2);
+  assert.deepEqual(parts[0], { title: 'API', goal: 'Add the route' });
+  assert.throws(() => parseParts('no json here', 3), /valid team plan/);
+});
+
+test('team: stage order', () => {
+  const team = { kind: 'team' }, sub = { kind: 'sub' }, solo = { kind: 'task' };
+  assert.equal(nextStage(team, 'prepare'), 'split');
+  assert.equal(nextStage(team, 'crew'), 'merge');
+  assert.equal(nextStage(team, 'merge'), 'test');
+  assert.equal(nextStage(sub, 'code'), 'test');
+  assert.equal(nextStage(sub, 'commit'), 'done');
+  assert.equal(nextStage(solo, 'plan'), 'code');
+  assert.equal(nextStage(team, 'code'), 'test');
+});
