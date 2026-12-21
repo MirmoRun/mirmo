@@ -17,6 +17,26 @@ let prompt = ''; process.stdin.on('data', d => prompt += d); process.stdin.on('e
   let text = '';
   const editing = args.includes('acceptEdits');
   if (/strict code reviewer/.test(prompt)) text = 'No blocking issues.';
+  else if (/You lead a team of coding agents/.test(prompt)) text = JSON.stringify([
+    { title: 'Greeting', goal: 'Create file parts/hello.txt with a greeting. Also add your name to notes.txt.' },
+    { title: 'Farewell', goal: 'Create file parts/bye.txt with a farewell. Also add your name to notes.txt.' },
+    { title: 'Readme', goal: 'Create file parts/readme.txt describing the parts. Also add your name to notes.txt.' }
+  ]);
+  else if (/Resolve every conflict marker in: ([^\n]+?)\. Keep/.test(prompt)) {
+    for (const f of prompt.match(/Resolve every conflict marker in: ([^\n]+?)\. Keep/)[1].split(', ')) {
+      const keep = fs.readFileSync(f, 'utf8').split('\n').filter((l) => !/^(<<<<<<<|=======|>>>>>>>)/.test(l));
+      fs.writeFileSync(f, [...new Set(keep)].join('\n'));
+    }
+    text = 'Kept the lines from both sides.';
+  }
+  else if (/Implement your part now/.test(prompt)) {
+    if (process.env.FAKE_PART_DELAY) { const t = Date.now() + Number(process.env.FAKE_PART_DELAY); while (Date.now() < t) {} }
+    const f = prompt.match(/Create file (\S+)/)[1];
+    fs.mkdirSync('parts', { recursive: true });
+    fs.writeFileSync(f, `${f}\n`);
+    fs.appendFileSync('notes.txt', `${f} done\n`);
+    text = `Created ${f} and noted it.`;
+  }
   else if (/worker for a long-running engineering objective/.test(prompt)) text = 'Here: {"health":"at-risk","observe":"no tests for hello","decide":"add a test","act":{"type":"task","title":"Test hello file","goal":"Add a test that checks hello.txt"}}';
   else if (!editing) text = 'Plan: add hello.txt with a greeting, then run tests.';
   else if (/tests failed/i.test(prompt)) { fs.writeFileSync('ok.flag', '1'); text = 'Fixed: created ok.flag so tests pass.'; }
