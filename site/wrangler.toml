@@ -9,7 +9,7 @@ binding = "ASSETS"
 
 [vars]
 GH_REPO = "MirmoRun/mirmo"
-NPM_PACKAGE = "mirmo"
+NPM_PACKAGE = "@mirmo/cli"
 
 # filled by deploy.sh on first run
 [[kv_namespaces]]
