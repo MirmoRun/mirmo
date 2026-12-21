@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0
+
+- Team mode: `mirmo team "<goal>" --agents 3` (or `mirmo run "<goal>" --team 3`). A lead agent splits the change into 2 to 6 parts, one agent per part works in parallel in its own worktree, the lead merges the branches and resolves conflicts, then the usual test, commit, push, draft PR, review and report run once for the whole change.
+- The plan gate now covers the team split: approve the parts before any agent writes code, or deny with a note and the lead splits again.
+- Parts run in a pool sized by `maxParallel`. Each part checkpoints like a normal task; resuming a team after a crash picks up unfinished parts where they stopped.
+- The PR body lists every part and its branch.
+- Board: "Team of N" option on new tasks, TEAM tag and indented parts in the list, live part status in the team panel.
+- CLI: `tasks` and `show` list the parts of a team; foreground runs stream every part with a `[i/n]` prefix.
+
 ## 1.1.1
 
 - Published on npm: `npm install -g @mirmo/cli` (the command stays `mirmo`).
