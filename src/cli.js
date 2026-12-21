@@ -46,6 +46,7 @@ ${C.b('Start')}
 ${C.b('Work')}
   ${N} run "<goal>"                 new task: plan, code, test, commit, PR, review
   ${N} run --ticket ENG-42          start from a Linear / Jira / GitHub ticket
+  ${N} team "<goal>" [--agents 3]   v2: split it, agents build the parts in parallel, one PR
   ${N} tasks                        list tasks
   ${N} show <task>                  task log, checkpoints, gates
   ${N} resume <task> | stop <task>
@@ -138,14 +139,19 @@ const findGate = (k) => { if (!k) throw new Error(`Usage: ${N} approve|deny <gat
 
 // Foreground run: stream the log, ask gate questions right here in the terminal.
 async function foreground(taskId) {
-  let last = 0, done = false;
-  const asked = new Set();
-  const printer = setInterval(() => {
-    for (const e of Events.since(taskId, last)) { last = e.id; printEvent(e); }
-  }, 300);
+  let done = false;
+  const asked = new Set(), last = new Map();
+  const ids = () => [taskId, ...Tasks.children(taskId).map((k) => k.id)];
+  const label = (id) => { if (id === taskId) return ''; const k = Tasks.get(id); return C.dim(`[${(k?.title || '').split(' ')[0]}] `); };
+  const flush = () => {
+    const evs = [];
+    for (const id of ids()) for (const e of Events.since(id, last.get(id) || 0)) { last.set(id, e.id); evs.push(e); }
+    for (const e of evs.sort((a, b) => a.id - b.id)) printEvent(e, label(e.task_id));
+  };
+  const printer = setInterval(flush, 300);
   const gater = (async () => {
     while (!done) {
-      for (const g of Gates.pending(taskId)) {
+      for (const g of ids().flatMap((id) => Gates.pending(id))) {
         if (asked.has(g.id)) continue;
         asked.add(g.id);
         await sleep(350);
@@ -170,16 +176,16 @@ async function foreground(taskId) {
     break;
   }
   done = true; await sleep(400); clearInterval(printer); closeAsk();
-  for (const e of Events.since(taskId, last)) printEvent(e);
+  flush();
   await gater;
   const t = Tasks.get(taskId);
   console.log(`\n${C.b(t.id)} ${color(t.status)}${t.pr_url ? '  ' + C.c(t.pr_url) : ''}${t.error ? '  ' + C.r(t.error) : ''}`);
   if (t.status === 'failed') process.exitCode = 1;
 }
-function printEvent(e) {
+function printEvent(e, prefix = '') {
   const k = { stage: C.c('●'), tool: C.dim('›'), agent: ' ', error: C.r('✗'), gate: C.y('⏸'), plan: C.b('plan'), review: C.b('review'), info: C.dim('·'), log: C.dim('·') }[e.kind] || '·';
   const text = e.kind === 'tool' || e.kind === 'log' ? C.dim(e.text) : e.text;
-  console.log(`${k} ${text}`);
+  console.log(`${k} ${prefix}${text}`);
 }
 
 async function chat(provider, prompt, fl) {
@@ -255,10 +261,14 @@ Next: ${C.c(`${N} run "your goal"`)} or ${C.c(`${N} board`)}`);
 
   async run(pos, fl) {
     const project = await pickProject(fl);
+    let team = fl.team ?? fl.agents;
+    if (typeof team === 'string' && !/^\d+$/.test(team)) { pos.push(team); team = true; } // --team "goal"
+    if (team === true) team = 3;
+    if (team !== undefined && (Number(team) < 2 || Number(team) > 6)) throw new Error('A team has 2 to 6 agents');
     const goal = pos.join(' ').trim() || undefined;
     if (!goal && !fl.ticket) throw new Error(`Usage: ${N} run "<goal>"  or  ${N} run --ticket ENG-42`);
-    const t = await createTask({ project, goal, ticket: fl.ticket, provider: fl.P || fl.provider, model: fl.m || fl.model });
-    console.log(`${C.g('✓')} ${C.b(t.id)} ${t.title} ${C.dim(`· ${t.provider}${t.model ? '/' + t.model : ''}`)}`);
+    const t = await createTask({ project, goal, ticket: fl.ticket, provider: fl.P || fl.provider, model: fl.m || fl.model, team });
+    console.log(`${C.g('✓')} ${C.b(t.id)} ${t.title} ${C.dim(`· ${t.provider}${t.model ? '/' + t.model : ''}${team ? ` · team of up to ${team}` : ''}`)}`);
     if (fl.bg || runnerAlive()) return console.log(C.dim(`Queued. Follow it on the board or with: ${N} show ${t.id.slice(-6)}`));
     Tasks.set(t.id, { status: 'running' });
     return foreground(t.id);
@@ -268,13 +278,18 @@ Next: ${C.c(`${N} run "your goal"`)} or ${C.c(`${N} board`)}`);
     const p = fl.all ? null : await currentProject(false);
     const list = Tasks.list({ project_id: p?.id, limit: Number(fl.n) || 30 });
     if (!list.length) return console.log(C.dim('No tasks yet.'));
-    for (const t of list) console.log(`${t.id.slice(-6)}  ${color(t.status).padEnd(18)} ${C.dim(t.stage.padEnd(8))} ${t.title.slice(0, 70)} ${C.dim(fmtAgo(t.updated_at))}${t.pr_url ? ' ' + C.c(t.pr_url) : ''}`);
+    for (const t of list) console.log(`${t.id.slice(-6)}  ${color(t.status).padEnd(18)} ${C.dim(t.stage.padEnd(8))} ${t.kind === 'sub' ? C.dim('  ↳ ') : t.kind === 'team' ? C.c('team ') : ''}${t.title.slice(0, 70)} ${C.dim(fmtAgo(t.updated_at))}${t.pr_url ? ' ' + C.c(t.pr_url) : ''}`);
   },
 
   async show(pos, fl) {
     const t = findTask(pos[0]);
     console.log(`${C.b(t.title)}\n${t.id} · ${color(t.status)} · stage ${t.stage} · ${t.provider}${t.branch ? ' · ' + t.branch : ''}${t.pr_url ? '\n' + C.c(t.pr_url) : ''}${t.error ? '\n' + C.r(t.error) : ''}\n`);
     for (const e of Events.since(t.id, 0, 5000)) printEvent(e);
+    const kids = Tasks.children(t.id);
+    if (kids.length) {
+      console.log(`\n${C.b('Team')}`);
+      for (const k of kids) console.log(`  ${k.id.slice(-6)}  ${color(k.status).padEnd(18)} ${C.dim(k.stage.padEnd(8))} ${k.title.slice(0, 64)}${k.branch ? C.dim(' · ' + k.branch) : ''}`);
+    }
     const cps = Checkpoints.list(t.id);
     console.log(C.dim(`\n${cps.length} checkpoints · last ${cps.at(-1)?.stage || '-'} (${cps.at(-1)?.bytes || 0} bytes)`));
     if (fl.f || fl.follow) { Tasks.get(t.id).status === 'running' || resumeTask(t.id); }
@@ -453,6 +468,7 @@ Next: ${C.c(`${N} run "your goal"`)} or ${C.c(`${N} board`)}`);
 };
 COMMANDS.ls = COMMANDS.tasks;
 COMMANDS.new = COMMANDS.run;
+COMMANDS.team = (pos, fl) => COMMANDS.run(pos, { ...fl, team: fl.agents || fl.n || fl.team || true });
 
 const hc = (h) => (h === 'on-track' ? C.g(h) : h === 'at-risk' ? C.y(h) : C.r(h || '-'));
 function duration(s) {

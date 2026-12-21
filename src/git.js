@@ -53,6 +53,26 @@ export async function commitAll(cwd, message) {
   if (r.code !== 0) throw new Error(r.out.trim() || r.err.trim());
   return (await git(cwd, 'rev-parse', 'HEAD')).out.trim();
 }
+// Merge a part's branch into the team branch. Returns the files left in conflict (empty = merged).
+export async function mergeBranch(cwd, branch, message) {
+  let r = await git(cwd, 'merge', '--no-ff', '-m', message, branch);
+  if (r.code !== 0 && /tell me who you are|user\.(name|email)|identity/i.test(r.err + r.out))
+    r = await git(cwd, '-c', 'user.name=MIRMO', '-c', 'user.email=mirmo@localhost', 'merge', '--no-ff', '-m', message, branch);
+  if (r.code === 0) return [];
+  const files = (await git(cwd, 'diff', '--name-only', '--diff-filter=U')).out.split('\n').filter(Boolean);
+  if (!files.length) throw new Error(`merge of ${branch} failed: ${(r.err || r.out).trim()}`);
+  return files;
+}
+export async function conflictMarkers(cwd, files) {
+  if (!files.length) return [];
+  const r = await git(cwd, 'grep', '-l', '-E', '^(<<<<<<<|>>>>>>>)( |$)', '--', ...files);
+  return r.out.split('\n').filter(Boolean);
+}
+export async function abortMerge(cwd) { await git(cwd, 'merge', '--abort'); }
+export async function isMerged(cwd, branch) {
+  return (await git(cwd, 'merge-base', '--is-ancestor', branch, 'HEAD')).code === 0;
+}
+
 export async function aheadCount(cwd, base) {
   const ref = (await git(cwd, 'rev-parse', '--verify', '--quiet', `origin/${base}`)).code === 0 ? `origin/${base}` : base;
   return Number((await git(cwd, 'rev-list', '--count', `${ref}..HEAD`)).out.trim() || 0);

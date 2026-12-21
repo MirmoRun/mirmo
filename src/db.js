@@ -37,6 +37,10 @@ CREATE TABLE IF NOT EXISTS receipts (
   id INTEGER PRIMARY KEY AUTOINCREMENT, objective_id TEXT, ts INTEGER, health TEXT, observe TEXT, decide TEXT, act TEXT
 );
 `);
+// v2: team runs. A team task splits work into sub tasks (kind "sub", parent_id = team id).
+for (const col of ["parent_id TEXT", "kind TEXT DEFAULT 'task'"]) {
+  try { db.exec(`ALTER TABLE tasks ADD COLUMN ${col}`); } catch {}
+}
 
 const q = (sql) => db.prepare(sql);
 
@@ -72,10 +76,10 @@ const safe = (s, f) => { try { return JSON.parse(s); } catch { return f; } };
 export const Tasks = {
   add(t) {
     const row = { id: id('tsk'), status: 'queued', stage: 'prepare', created_at: now(), updated_at: now(), ...t };
-    q(`INSERT INTO tasks (id,project_id,title,goal,ticket_ref,ticket_url,provider,model,status,stage,objective_id,job_id,created_at,updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(row.id, row.project_id, row.title, row.goal, row.ticket_ref || null,
+    q(`INSERT INTO tasks (id,project_id,title,goal,ticket_ref,ticket_url,provider,model,status,stage,objective_id,job_id,parent_id,kind,created_at,updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(row.id, row.project_id, row.title, row.goal, row.ticket_ref || null,
       row.ticket_url || null, row.provider, row.model || null, row.status, row.stage, row.objective_id || null,
-      row.job_id || null, row.created_at, row.updated_at);
+      row.job_id || null, row.parent_id || null, row.kind || 'task', row.created_at, row.updated_at);
     Events.add(row.id, 'info', `Task created: ${row.title}`);
     return Tasks.get(row.id);
   },
@@ -95,9 +99,15 @@ export const Tasks = {
     sql += ` ORDER BY created_at DESC LIMIT ?`; a.push(limit);
     return q(sql).all(...a);
   },
+  children(parent_id) { return q(`SELECT * FROM tasks WHERE parent_id = ? ORDER BY rowid`).all(parent_id); },
+  // Claim one specific queued task (a team claims its own parts).
+  claim(tid) {
+    return q(`UPDATE tasks SET status = 'running', updated_at = ? WHERE id = ? AND status = 'queued'`).run(now(), tid).changes > 0;
+  },
   claimNext() {
     // Atomic claim so two runners never pick the same task.
-    const t = q(`SELECT id FROM tasks WHERE status = 'queued' ORDER BY created_at LIMIT 1`).get();
+    // Team parts are run by their team's crew stage, never picked up on their own.
+    const t = q(`SELECT id FROM tasks WHERE status = 'queued' AND COALESCE(kind, 'task') != 'sub' ORDER BY created_at LIMIT 1`).get();
     if (!t) return null;
     const r = q(`UPDATE tasks SET status = 'running', updated_at = ? WHERE id = ? AND status = 'queued'`).run(now(), t.id);
     return r.changes ? Tasks.get(t.id) : null;

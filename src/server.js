@@ -60,12 +60,13 @@ async function route(method, [, a, b, c], url, body, res) {
     case 'GET providers': return providerStatus();
     case 'GET tasks/:id': {
       const t = Tasks.get(b); if (!t) throw new Error('no such task');
-      return { task: t, events: Events.since(b, 0, 5000), checkpoints: Checkpoints.list(b), gates: Gates.forTask(b) };
+      return { task: t, events: Events.since(b, 0, 5000), checkpoints: Checkpoints.list(b), gates: Gates.forTask(b), children: Tasks.children(b) };
     }
     case 'GET tasks/:id/stream': return stream(b, Number(url.searchParams.get('after') || 0), res);
     case 'POST tasks': {
       const p = Projects.get(body.project); if (!p) throw new Error('pick a project');
-      return createTask({ project: p, goal: body.goal, ticket: body.ticket, provider: body.provider, model: body.model });
+      const team = body.team ? Math.min(6, Math.max(2, Number(body.team) || 3)) : undefined;
+      return createTask({ project: p, goal: body.goal, ticket: body.ticket, provider: body.provider, model: body.model, team });
     }
     case 'POST tasks/:id/stop': return stopTask(b);
     case 'POST tasks/:id/resume': return resumeTask(b);
