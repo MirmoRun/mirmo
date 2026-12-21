@@ -39,6 +39,8 @@ textarea{width:100%;min-height:70px;resize:vertical}
 .empty{color:var(--mute);padding:20px;text-align:center}
 header .stats span{white-space:nowrap}
 @media(max-width:700px){header{flex-wrap:wrap;gap:8px}header .stats{margin-left:0;width:100%;flex-wrap:wrap;gap:6px 14px}#who{display:none}main{padding:14px}}
+.item.sub{margin-left:18px}.tag{font-size:10px;letter-spacing:.08em;border:1px solid currentColor;padding:1px 5px;border-radius:4px;opacity:.8}
+.parts{border:1px solid var(--line,#222);border-radius:8px;padding:8px 10px;margin:0 0 10px}.part{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--line,#222);cursor:pointer}.part:first-of-type{border-top:0}
 </style>
 </head>
 <body>
@@ -89,18 +91,26 @@ function renderTasks(v){
   if(!$('#tasklist')){
     v.innerHTML=`<div class="grid"><div>
       <div class="card"><h3>New task</h3>
-        <div class="row"><select id="np">${projOpts()}</select><select id="nprov">${provOpts()}</select></div>
+        <div class="row"><select id="np">${projOpts()}</select><select id="nprov">${provOpts()}</select><select id="nteam"><option value="">Solo agent</option>${[2,3,4,5,6].map(n=>`<option value="${n}">Team of ${n}</option>`).join('')}</select></div>
         <textarea id="ngoal" placeholder="Goal, or leave empty and give a ticket"></textarea>
         <div class="row"><input id="nticket" placeholder="Ticket: ENG-42, PROJ-7, #12 or URL" style="flex:1"><button class="btn" id="ngo">Start</button></div>
       </div>
       <div class="list" id="tasklist"></div></div>
       <div id="detail"><div class="card empty">Pick a task to watch it live.</div></div></div>`;
-    $('#ngo').onclick=async()=>{try{const t=await api('tasks',{project:$('#np').value,provider:$('#nprov').value||undefined,goal:$('#ngoal').value.trim()||undefined,ticket:$('#nticket').value.trim()||undefined});$('#ngoal').value='';$('#nticket').value='';sel=t.id;toast('Task queued');refresh();openTask(t.id)}catch(e){toast(e.message)}};
+    $('#ngo').onclick=async()=>{try{const t=await api('tasks',{project:$('#np').value,provider:$('#nprov').value||undefined,goal:$('#ngoal').value.trim()||undefined,ticket:$('#nticket').value.trim()||undefined,team:$('#nteam').value||undefined});$('#ngoal').value='';$('#nticket').value='';sel=t.id;toast('Task queued');refresh();openTask(t.id)}catch(e){toast(e.message)}};
   }
-  $('#tasklist').innerHTML=S.tasks.length?S.tasks.map(t=>`<div class="item ${sel===t.id?'sel':''}" data-id="${t.id}"><div class="row" style="justify-content:space-between"><span class="t">${esc(t.title)}</span><span class="st ${t.status}">${t.status}</span></div><div class="m">${t.stage} · ${t.provider} · ${ago(t.updated_at)}${t.pr_url?' · PR':''}</div></div>`).join(''):`<div class="empty">No tasks yet.</div>`;
+  $('#tasklist').innerHTML=S.tasks.length?S.tasks.map(t=>`<div class="item ${sel===t.id?'sel':''}${t.kind==='sub'?' sub':''}" data-id="${t.id}"><div class="row" style="justify-content:space-between"><span class="t">${t.kind==='team'?'<span class="tag">TEAM</span> ':t.kind==='sub'?'↳ ':''}${esc(t.title)}</span><span class="st ${t.status}">${t.status}</span></div><div class="m">${t.stage} · ${t.provider} · ${ago(t.updated_at)}${t.pr_url?' · PR':''}</div></div>`).join(''):`<div class="empty">No tasks yet.</div>`;
+  renderParts();
   $('#tasklist').onclick=e=>{const it=e.target.closest('.item');if(it){sel=it.dataset.id;openTask(sel);refresh()}};
 }
 function closeStream(){if(es){es.close();es=null}}
+function renderParts(kids){
+  const box=$('#dparts');if(!box||!sel)return;
+  kids=kids||(S.tasks||[]).filter(k=>k.parent_id===sel);
+  if(!kids.length){box.innerHTML='';return}
+  box.innerHTML=`<div class="parts"><div class="m">Team · ${kids.filter(k=>k.status==='done').length}/${kids.length} parts done</div>${kids.map(k=>`<div class="part" data-id="${k.id}"><span>${esc(k.title)}</span><span class="m">${k.stage}</span><span class="st ${k.status}">${k.status}</span></div>`).join('')}</div>`;
+  box.onclick=e=>{const p=e.target.closest('.part');if(p){sel=p.dataset.id;openTask(sel);refresh()}};
+}
 async function openTask(id){
   closeStream();
   const d=await api('tasks/'+id);const t=d.task;
@@ -110,9 +120,11 @@ async function openTask(id){
     <span>branch</span><span id="dbr">${esc(t.branch||'-')}</span>${t.ticket_url?`<span>ticket</span><span><a href="${esc(t.ticket_url)}" target="_blank">${esc(t.ticket_ref)}</a></span>`:''}
     <span>PR</span><span id="dpr">${t.pr_url?`<a href="${esc(t.pr_url)}" target="_blank">${esc(t.pr_url)}</a>`:'-'}</span>
     <span>checkpoints</span><span id="dcp">${d.checkpoints.length}</span><span>spend</span><span id="dsp">$${(+t.cost_usd||0).toFixed(3)}</span></div>
+    <div id="dparts"></div>
     <div id="dgates"></div>
     <div class="row" style="margin-bottom:10px"><button class="btn ghost" id="dstop">Stop</button><button class="btn ghost" id="dres">Resume</button></div>
     <div class="log" id="dlog"></div></div>`;
+  renderParts(d.children);
   $('#dstop').onclick=()=>api(`tasks/${id}/stop`,{}).then(()=>toast('Stopped'));
   $('#dres').onclick=()=>api(`tasks/${id}/resume`,{}).then(()=>toast('Queued'));
   const log=$('#dlog');
