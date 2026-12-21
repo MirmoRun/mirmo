@@ -250,6 +250,48 @@ footer a:hover{color:var(--bone)}
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
 
 /* ---------- tablet */
+/* ---------- v2 team */
+.team-stage{border:1px solid var(--line);background:var(--slab);position:relative}
+.team-goal{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 22px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.team-goal code{font:500 14px var(--mono);color:var(--bone);white-space:nowrap;overflow:auto;scrollbar-width:none;max-width:100%}
+.team-goal code::before{content:'$ ';color:var(--dust)}
+.team-n{display:flex;border:1px solid var(--line2)}
+.team-n button{width:40px;height:34px;background:none;border:0;border-left:1px solid var(--line2);color:var(--ash);font:500 12px var(--mono);cursor:pointer;transition:background .2s,color .2s}
+.team-n button:first-child{border-left:0}
+.team-n button[aria-pressed="true"]{background:var(--bone);color:var(--ink)}
+.team-n button:hover:not([aria-pressed="true"]){color:var(--bone)}
+.team-split{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:clamp(8px,1.2vw,18px);padding:28px 22px 0;height:clamp(260px,30vw,400px);align-items:end}
+.tower{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-top:30px}
+.tower .fill{height:0;background:url(assets/slab.jpg) var(--bp,0 0)/auto 1000px;filter:brightness(.9) contrast(1.12);transition:height var(--d,1.6s) cubic-bezier(.3,.6,.2,1)}
+.team-stage.go .tower .fill{height:var(--h,80%)}
+.tower .lb{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;gap:8px;font:500 11px var(--mono);color:var(--ash);border-top:1px solid var(--line2);padding-top:8px}
+.tower .lb b{color:var(--bone);font-weight:500}
+.tower .ok{position:absolute;left:10px;bottom:10px;background:var(--bone);color:var(--ink);font:500 10.5px var(--mono);padding:2px 6px;opacity:0;transition:opacity .3s}
+.tower.done .ok{opacity:1}
+.team-beam{margin:0 22px;height:clamp(46px,5vw,70px);background:url(assets/slab.jpg) 0 -380px/1400px auto;filter:brightness(1.1) contrast(1.12);transform-origin:left;transform:scaleX(0);transition:transform .9s cubic-bezier(.3,.6,.2,1)}
+.team-stage.merged .team-beam{transform:none}
+.team-out{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 22px 20px;font:500 12px var(--mono);color:var(--dust);flex-wrap:wrap}
+.team-out .pr{color:var(--ink);background:var(--bone);padding:6px 10px;opacity:.15;transition:opacity .4s}
+.team-stage.merged .team-out .pr{opacity:1}
+.team-legend{display:grid;grid-template-columns:repeat(4,1fr);margin-top:var(--gut)}
+.team-legend div{padding:18px 14px 0 12px;border-left:1px solid var(--line)}
+.team-legend div:first-child{border-left:0;padding-left:0}
+.team-legend b{display:block;font:500 17px/1.1 var(--sans);letter-spacing:-.01em;margin-bottom:8px}
+.team-legend p{font-size:13.5px;line-height:1.45;color:var(--ash)}
+.v2link{display:inline-flex;gap:10px;align-items:center;margin-top:14px;font:500 12px var(--mono);color:var(--ash);text-decoration:none;border-bottom:1px solid var(--line2);padding-bottom:3px}
+.v2link b{background:var(--bone);color:var(--ink);padding:1px 6px;font-weight:500}
+.v2link:hover{color:var(--bone)}
+@media (max-width:1100px){.team-legend{grid-template-columns:1fr 1fr;row-gap:22px}.team-legend div:nth-child(3){border-left:0;padding-left:0}}
+@media (max-width:720px){
+  .team-goal{padding:14px}.team-goal code{font-size:12px}
+  .team-split{padding:22px 14px 0;height:240px}
+  .tower .lb span:last-child{display:none}
+  .team-beam{margin:0 14px}
+  .team-out{padding:14px}
+  .team-legend{grid-template-columns:1fr}
+  .team-legend div{border-left:0;padding:16px 0;border-bottom:1px solid var(--line)}
+}
+@media (prefers-reduced-motion:reduce){.tower .fill,.team-beam{transition:none}}
 @media (max-width:1100px){
   .hero-copy{grid-column:1/-1;grid-row:2}
   .hero-img{grid-column:1/-1;grid-row:3;margin-left:calc(var(--gut) * -1)}
@@ -326,7 +368,7 @@ footer a:hover{color:var(--bone)}
 <header>
   <a class="brand" href="#top" aria-label="MIRMO home"><img src="assets/mark.png" alt=""><b>MIRMO</b></a>
   <nav class="links mono">
-    <a href="#loop">Loop</a><a href="#gates">Gates</a><a href="#cli">CLI</a><a href="#open">Open</a><a href="#token">$MIRMO</a><a href="#faq">FAQ</a>
+    <a href="#loop">Loop</a><a href="#team">Team</a><a href="#gates">Gates</a><a href="#cli">CLI</a><a href="#open">Open</a><a href="#token">$MIRMO</a><a href="#faq">FAQ</a>
   </nav>
   <div class="soc">
   <a class="xbtn" id="ghbtn" href="#" target="_blank" rel="noopener" aria-label="MIRMO on GitHub"><svg viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></a>
@@ -347,6 +389,7 @@ footer a:hover{color:var(--bone)}
     <div class="hero-copy">
     <p class="lede">MIRMO is a local workspace that drives coding agents through the whole loop: it reads the ticket, plans, codes on its own branch, runs your tests, opens the pull request and reviews it. Anything destructive waits for you.</p>
     <div class="install"><code id="installCmd">npm install -g @mirmo/cli</code><button type="button" data-copy="#installCmd">Copy</button></div>
+    <a class="v2link" href="#team"><b>v2</b>Team mode: many agents, one PR</a>
     </div>
     <div class="hero-img"><img src="assets/hero.jpg" alt="Raw concrete building against a black sky" width="860" height="380"></div>
   </div>
@@ -394,6 +437,30 @@ footer a:hover{color:var(--bone)}
     <div><b data-n="07">PR</b><p>Opens a draft pull request with summary, plan, checks and the ticket link.</p></div>
     <div><b data-n="08">Review</b><p>A second agent reads the diff and posts real findings on the PR.</p></div>
     <div><b data-n="09">Report</b><p>Comments the PR link on the ticket and moves it to In Review.</p></div>
+  </div>
+</section>
+
+<!-- V2 TEAM -->
+<section class="wrap" id="team">
+  <div class="head">
+    <span class="no mono">V2 / Team</span>
+    <h2 class="rv">One ticket. A crew on it.</h2>
+    <p class="rv">Big change, no waiting on one agent. A lead agent splits the work into parts, every part gets its own agent, branch and worktree, and they build at the same time. The lead merges it back and you get one pull request.</p>
+  </div>
+  <div class="team-stage rv" id="teamStage">
+    <div class="team-goal">
+      <code id="teamCmd">mirmo team "add billing" --agents 3</code>
+      <div class="team-n" role="group" aria-label="Team size" id="teamN"></div>
+    </div>
+    <div class="team-split" id="teamSplit"></div>
+    <div class="team-beam" aria-hidden="true"></div>
+    <div class="team-out"><span>merge &middot; conflicts resolved by the lead &middot; tests &middot; review</span><span class="pr" id="teamPr">1 pull request</span></div>
+  </div>
+  <div class="team-legend">
+    <div><b>Split</b><p>The lead reads the repo and cuts the goal into 2 to 6 parts that touch different files. With the plan gate on, you approve the split first.</p></div>
+    <div><b>Build in parallel</b><p>Each part runs prepare, code, test, commit on its own branch. A crash keeps finished parts, the rest resume from their checkpoint.</p></div>
+    <div><b>Merge</b><p>Every branch lands on the team branch. On conflict the lead edits the files, and nothing ships with a conflict marker left.</p></div>
+    <div><b>One PR</b><p>Tests run once on the whole change, then one draft PR listing every part, one review, one report on the ticket.</p></div>
   </div>
 </section>
 
@@ -604,9 +671,10 @@ mirmo job list</pre></div>
     <details><summary><span class="mono">02</span><b>Does it work without GitHub?</b><i>+</i></summary><div class="a"><p>Yes. With no remote, the task stops after review and the work stays on a local branch you can inspect, merge or delete.</p></div></details>
     <details><summary><span class="mono">03</span><b>Can an agent break my main branch?</b><i>+</i></summary><div class="a"><p>Each task lives in its own git worktree on its own branch. Pushing to main, merging, force pushes and hard resets are all held for your approval.</p></div></details>
     <details><summary><span class="mono">04</span><b>What happens if I close my laptop mid-task?</b><i>+</i></summary><div class="a"><p>The last checkpoint is already on disk. Next time the runner starts, the task goes back in the queue at the same stage, and resumable agents continue the same session.</p></div></details>
-    <details><summary><span class="mono">05</span><b>What does it cost?</b><i>+</i></summary><div class="a"><p>MIRMO is free and MIT licensed. You bring your own agent, so model usage is billed by your provider. The board shows agent spend per task when the provider reports it.</p></div></details>
-    <details><summary><span class="mono">06</span><b>Where are my API keys stored?</b><i>+</i></summary><div class="a"><p>In <code>~/.mirmo/config.json</code> on your machine, readable only by your user. Nothing is sent anywhere except to the tracker the key belongs to.</p></div></details>
-    <details><summary><span class="mono">07</span><b>What is $MIRMO?</b><i>+</i></summary><div class="a"><p>The token of the project on Robinhood Chain. Holders vote the roadmap with weight equal to what they hold, and wallets holding 0.01% of supply unlock remote approvals from their phone. The CLI itself needs no token and no wallet.</p></div></details>
+    <details><summary><span class="mono">05</span><b>Can several agents work on one ticket?</b><i>+</i></summary><div class="a"><p>Yes, since v2. <code>mirmo team "&lt;goal&gt;" --agents 3</code> has a lead agent split the change, runs one agent per part in parallel, merges the branches and opens a single pull request. The board has the same option on new tasks.</p></div></details>
+    <details><summary><span class="mono">06</span><b>What does it cost?</b><i>+</i></summary><div class="a"><p>MIRMO is free and MIT licensed. You bring your own agent, so model usage is billed by your provider. The board shows agent spend per task when the provider reports it.</p></div></details>
+    <details><summary><span class="mono">07</span><b>Where are my API keys stored?</b><i>+</i></summary><div class="a"><p>In <code>~/.mirmo/config.json</code> on your machine, readable only by your user. Nothing is sent anywhere except to the tracker the key belongs to.</p></div></details>
+    <details><summary><span class="mono">08</span><b>What is $MIRMO?</b><i>+</i></summary><div class="a"><p>The token of the project on Robinhood Chain. Holders vote the roadmap with weight equal to what they hold, and wallets holding 0.01% of supply unlock remote approvals from their phone. The CLI itself needs no token and no wallet.</p></div></details>
   </div>
 </section>
 
@@ -643,7 +711,7 @@ mirmo job list</pre></div>
 <script>
 /* ===== launch config: the only lines to edit ===== */
 const CONFIG = {
-  ca: '0x130e0af920ed0868d8e61ca8737c94492a31f85d',                 // contract address, also served by /api/ca
+  ca: '',                                                           // contract address, also served by /api/ca
   x: 'https://x.com/usemirmo',     // project X account
   repo: 'MirmoRun/mirmo'                // GitHub owner/repo, e.g. mirmodev/mirmo
 };
@@ -747,6 +815,37 @@ fetch('/api/holder/0x0000000000000000000000000000000000000001').then((r) => r.js
 // reveal on scroll
 const io = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
 document.querySelectorAll('.rv').forEach((el) => io.observe(el));
+
+// v2 team: towers rise in parallel, then merge into one PR
+(() => {
+  const stage = $('#teamStage'), split = $('#teamSplit'), nBox = $('#teamN'), cmd = $('#teamCmd');
+  if (!stage) return;
+  const parts = ['api', 'webhooks', 'ui', 'migrations', 'tests', 'docs'];
+  const H = [72, 88, 64, 94, 58, 80], D = [1.7, 2.3, 1.4, 2.6, 1.9, 1.5];
+  let n = 3, timers = [], seen = false;
+  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+  function build() {
+    clear();
+    stage.classList.remove('go', 'merged');
+    stage.style.setProperty('--n', n);
+    cmd.textContent = `mirmo team "add billing" --agents ${n}`;
+    split.innerHTML = parts.slice(0, n).map((p, i) => `<div class="tower" style="--h:${H[i]}%;--d:${D[i]}s;--bp:${-i * 230}px ${-i * 41}px"><div class="lb"><b>${String(i + 1).padStart(2, '0')}</b><span>part/${p}</span></div><div class="fill"></div><span class="ok">done</span></div>`).join('');
+    nBox.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.n === n)));
+    if (seen) run();
+  }
+  function run() {
+    void split.offsetWidth;
+    stage.classList.add('go');
+    const towers = [...split.children];
+    let last = 0;
+    towers.forEach((t, i) => { const ms = D[i] * 1000; last = Math.max(last, ms); timers.push(setTimeout(() => t.classList.add('done'), ms)); });
+    timers.push(setTimeout(() => stage.classList.add('merged'), last + 250));
+  }
+  nBox.innerHTML = [2, 3, 4, 5, 6].map((k) => `<button type="button" data-n="${k}" aria-pressed="false">${k}</button>`).join('');
+  nBox.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; n = +b.dataset.n; build(); };
+  build();
+  new IntersectionObserver((es, o) => es.forEach((x) => { if (x.isIntersecting) { seen = true; run(); o.disconnect(); } }), { threshold: .35 }).observe(stage);
+})();
 
 // hero image drifts slower than the page
 const hi = $('.hero-img');
